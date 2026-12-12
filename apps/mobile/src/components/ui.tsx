@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, minTap, radius, spacing, type as fontSize } from '@hirasa/shared';
 import { useApp } from '@/lib/app-state';
@@ -126,7 +126,88 @@ export function ChoiceCard({ label, icon, onPress, testID, selected }: { label: 
   );
 }
 
+/** Labelled text box. Follows the reading direction; never letter-spaced. */
+export function Field({ label, help, error, multiline, style, ...rest }: TextInputProps & { label: string; help?: string; error?: string | null }) {
+  const { rtl } = useApp();
+  const f = useFonts();
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <AppText variant="label">{label}</AppText>
+      {help ? <AppText variant="small">{help}</AppText> : null}
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={colors.textSecondary}
+        multiline={multiline}
+        maxFontSizeMultiplier={2}
+        style={[
+          styles.input,
+          { fontFamily: f.body, textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' },
+          multiline && { minHeight: 120, textAlignVertical: 'top', paddingTop: spacing.sm },
+          !!error && { borderColor: colors.help },
+          style,
+        ]}
+        {...rest}
+      />
+      {error ? <AppText variant="small" style={{ color: colors.help }}>{error}</AppText> : null}
+    </View>
+  );
+}
+
+/** Small selectable option, for short lists like entrances. Selected = filled dark, plus a check (not color alone). */
+export function Chip({ label, selected, onPress, testID }: { label: string; selected?: boolean; onPress: () => void; testID?: string }) {
+  const f = useFonts();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      {selected ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
+      <Text maxFontSizeMultiplier={2} style={{ fontFamily: f.body, fontSize: fontSize.small, color: selected ? colors.onPrimary : colors.text }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function Chips({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{children}</View>;
+}
+
+/** A quiet one-line status with an icon. */
+export function Note({ icon, children, tone = 'muted' }: { icon: IconName; children: ReactNode; tone?: 'muted' | 'good' | 'warn' }) {
+  const color = tone === 'good' ? colors.successText : tone === 'warn' ? colors.cautionText : colors.textSecondary;
+  return (
+    <Row style={{ alignItems: 'flex-start' }}>
+      <Ionicons name={icon} size={18} color={color} style={{ marginTop: 2 }} />
+      <AppText variant="small" style={{ flex: 1, color }}>{children}</AppText>
+    </Row>
+  );
+}
+
 const styles = StyleSheet.create({
+  input: {
+    minHeight: minTap,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    fontSize: fontSize.body,
+    color: colors.text,
+  },
+  chip: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   screen: { flex: 1, backgroundColor: colors.background },
   screenInner: { padding: spacing.lg, gap: spacing.md },
   body: { fontSize: fontSize.body, color: colors.text, lineHeight: 26 },

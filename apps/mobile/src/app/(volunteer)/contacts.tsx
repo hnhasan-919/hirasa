@@ -1,5 +1,13 @@
-import { Placeholder } from '@/components/placeholder';
+import { useTranslation } from 'react-i18next';
+import { ContactsList } from '@/components/contacts-list';
+import { AppText, Screen } from '@/components/ui';
 
-export default function Screen() {
-  return <Placeholder screenKey="contacts" icon="call-outline" />;
+export default function Contacts() {
+  const { t } = useTranslation();
+  return (
+    <Screen>
+      <AppText variant="muted">{t('contacts.intro')}</AppText>
+      <ContactsList />
+    </Screen>
+  );
 }

@@ -51,6 +51,9 @@ function RootNavigator() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Protected guard={role === 'admin'}>
             <Stack.Screen name="(admin)" options={{ headerShown: false }} />
+            <Stack.Screen name="setup" options={{ title: t('setup.title') }} />
+            <Stack.Screen name="manage-contacts" options={{ title: t('contacts.title') }} />
+            <Stack.Screen name="contact" options={{ title: t('contacts.editTitle'), presentation: 'modal' }} />
           </Stack.Protected>
           <Stack.Protected guard={role === 'volunteer'}>
             <Stack.Screen name="(volunteer)" options={{ headerShown: false }} />

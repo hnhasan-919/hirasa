@@ -57,6 +57,6 @@ These touch your accounts, so they're done by you (or with your OK):
 ## Build phases
 
 - **Phase 1 (done):** theme, translations with RTL, role-based tabs, the "Help now" flow with practice mode
-- **Phase 2:** admin onboarding, offline contacts directory, volunteer Today and Report tabs, incident log, database
+- **Phase 2 (built):** admin onboarding with team codes, offline contacts directory, volunteer Today and Report tabs, incident log synced through the web API. Team sharing turns on once `DATABASE_URL` (Neon) is set in Vercel; until then, everything is saved on the phone.
 - **Phase 3:** schedule and posts with AlAdhan prayer times, shift claiming, Learn lessons
 - **Phase 4:** readiness score, CISA self-assessment and grant draft, teach mode, congregant alerts and "I'm safe"
