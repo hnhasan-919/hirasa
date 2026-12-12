@@ -1,12 +1,11 @@
 :root {
-  --background: #faf7f2;
-  --surface: #ffffff;
-  --border: #e9e2d6;
-  --primary: #4f7562;
-  --primary-light: #dce8df;
-  --text: #2f3a35;
-  --text-secondary: #5c6b63;
-  --help: #a85a43;
+  --background: #efefeb;
+  --surface: #f7f7f4;
+  --border: #d5d2c7;
+  --text: #26261f;
+  --text-secondary: #504d47;
+  --label: #574f44;
+  --help: #8b5e3c;
 }
 
 * { box-sizing: border-box; }
@@ -15,9 +14,17 @@ html, body {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font-family: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-body), 'Noto Sans Arabic', system-ui, sans-serif;
   font-size: 17px;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+
+.label {
+  font-family: var(--font-label), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--label);
 }
 
 @media (prefers-reduced-motion: reduce) {

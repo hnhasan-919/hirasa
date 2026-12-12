@@ -73,7 +73,7 @@ export default function CallScreen() {
 
         <AppText variant="heading">{t('call.entrance')}</AppText>
         {mosque.entrances.map((e) => (
-          <ChoiceCard key={e} label={e} icon={e === entrance ? 'radio-button-on' : 'radio-button-off'} selected={e === entrance} onPress={() => setEntrance(e)} />
+          <ChoiceCard key={e} label={e} icon="location-outline" selected={e === entrance} onPress={() => setEntrance(e)} />
         ))}
 
         <Card>

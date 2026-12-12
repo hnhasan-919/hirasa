@@ -6,6 +6,7 @@ import { colors, planHelpNow, radius, spacing, ThreatChannelSchema, type ThreatC
 import { PracticeBanner } from '@/components/practice-banner';
 import { AppText, Button, Card, ChoiceCard, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
+import { useFonts } from '@/lib/typography';
 import { openEmergencyDialer } from '@/lib/dialer';
 
 const CHANNEL_ICONS = { call: 'call-outline', letter: 'mail-outline', email: 'at-outline', online: 'globe-outline', inPerson: 'person-outline' } as const;
@@ -14,6 +15,7 @@ const CHANNEL_ICONS = { call: 'call-outline', letter: 'mail-outline', email: 'at
 export default function ThreatScreen() {
   const { t } = useTranslation();
   const { practice, rtl, addIncident } = useApp();
+  const f = useFonts();
   const [danger, setDanger] = useState<boolean | null>(null);
   const [channel, setChannel] = useState<ThreatChannel | null>(null);
   const [details, setDetails] = useState('');
@@ -58,6 +60,7 @@ export default function ThreatScreen() {
                 borderRadius: radius.md,
                 padding: spacing.md,
                 fontSize: 17,
+                fontFamily: f.body,
                 color: colors.text,
                 textAlign: rtl ? 'right' : 'left',
                 textAlignVertical: 'top',

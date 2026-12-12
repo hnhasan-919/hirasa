@@ -4,11 +4,13 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing, type as fontSize } from '@hirasa/shared';
 import { useApp } from '@/lib/app-state';
+import { useFonts } from '@/lib/typography';
 
 /** The calm, always-visible "Help now" button for admins and volunteers. */
 export function HelpNowButton() {
   const { t } = useTranslation();
   const { role, rtl } = useApp();
+  const f = useFonts();
   if (role === 'congregant') return null;
   return (
     <Pressable
@@ -18,7 +20,7 @@ export function HelpNowButton() {
       onPress={() => router.push('/help')}
       style={({ pressed }) => [styles.fab, rtl ? { left: spacing.md } : { right: spacing.md }, pressed && { opacity: 0.9 }]}>
       <Ionicons name="hand-left-outline" size={22} color={colors.onHelp} />
-      <Text maxFontSizeMultiplier={1.6} style={styles.label}>
+      <Text maxFontSizeMultiplier={1.6} style={[styles.label, { fontFamily: f.strong }]}>
         {t('help.button')}
       </Text>
     </Pressable>
@@ -31,16 +33,16 @@ const styles = StyleSheet.create({
     bottom: 96,
     minHeight: 56,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     backgroundColor: colors.help,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     shadowColor: '#2F3A35',
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
   },
-  label: { color: colors.onHelp, fontSize: fontSize.button, fontWeight: '600' },
+  label: { color: colors.onHelp, fontSize: fontSize.button },
 });

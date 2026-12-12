@@ -57,7 +57,7 @@ export default function Settings() {
           key={l.code}
           testID={`lang-${l.code}`}
           label={l.status === 'missing' ? t('settings.englishForNow', { name: l.nativeName }) : l.nativeName}
-          icon={app.language === l.code ? 'radio-button-on' : 'radio-button-off'}
+          icon="language-outline"
           selected={app.language === l.code}
           onPress={() => app.setLanguage(l.code)}
         />

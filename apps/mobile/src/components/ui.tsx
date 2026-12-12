@@ -1,21 +1,37 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, minTap, radius, spacing, type as fontSize } from '@hirasa/shared';
 import { useApp } from '@/lib/app-state';
+import { useFonts } from '@/lib/typography';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Text that aligns to the reading direction of the chosen language. */
-export function AppText({ style, variant = 'body', ...rest }: TextProps & { variant?: 'body' | 'small' | 'title' | 'heading' | 'muted' }) {
+type Variant = 'body' | 'small' | 'title' | 'heading' | 'muted' | 'label';
+
+/**
+ * Text that follows the chosen language: font, alignment and reading direction.
+ * `label` is the template's small uppercase monospace (e.g. "01", "PRACTICE MODE").
+ */
+export function AppText({ style, variant = 'body', align, children, ...rest }: TextProps & { variant?: Variant; align?: 'start' | 'center' }) {
   const { rtl } = useApp();
+  const f = useFonts();
+  const isLabel = variant === 'label';
+  const textAlign: TextStyle['textAlign'] = align === 'center' ? 'center' : rtl ? 'right' : 'left';
+  const content = isLabel && f.upper && typeof children === 'string' ? children.toUpperCase() : children;
   return (
     <Text
       maxFontSizeMultiplier={2}
-      style={[styles[variant], { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }, style]}
-      {...rest}
-    />
+      style={[
+        styles[variant],
+        { fontFamily: isLabel ? f.label : f.body, textAlign, writingDirection: rtl ? 'rtl' : 'ltr' },
+        isLabel && { letterSpacing: f.labelTracking },
+        style,
+      ]}
+      {...rest}>
+      {content}
+    </Text>
   );
 }
 
@@ -28,9 +44,30 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   );
 }
 
-export function Card({ children, style, tone = 'surface' }: { children: ReactNode; style?: ViewStyle; tone?: 'surface' | 'sage' | 'clay' | 'blue' | 'sand' }) {
-  const bg = { surface: colors.surface, sage: colors.primaryLight, clay: colors.helpLight, blue: colors.accentLight, sand: colors.sand }[tone];
+/**
+ * A quiet panel. The template avoids filled boxes, so the default is just hairline rules above and below.
+ * Tones add a soft material wash (stone, linen, oak) when something needs to stand apart.
+ */
+export function Card({ children, style, tone = 'plain' }: { children: ReactNode; style?: ViewStyle; tone?: 'plain' | 'surface' | 'sage' | 'clay' | 'blue' | 'sand' }) {
+  if (tone === 'plain') return <View style={[styles.rule, style]}>{children}</View>;
+  const bg = { surface: colors.surface, sage: colors.primaryLight, clay: colors.helpLight, blue: colors.accentLight, sand: colors.accentLight }[tone];
   return <View style={[styles.card, { backgroundColor: bg }, style]}>{children}</View>;
+}
+
+/** Numbered section heading, as in the template: a small "01" label above a light title. */
+export function Section({ number, title, children }: { number?: string; title: string; children?: ReactNode }) {
+  return (
+    <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
+      {number ? <AppText variant="label">{number}</AppText> : null}
+      <AppText variant="heading">{title}</AppText>
+      {children}
+    </View>
+  );
+}
+
+/** Thin centered rule, like the one under the template's title. */
+export function Rule({ center = false }: { center?: boolean }) {
+  return <View style={{ height: 1, width: center ? 40 : '100%', backgroundColor: center ? colors.text : colors.border, alignSelf: center ? 'center' : 'stretch' }} />;
 }
 
 export function Row({ children, style }: { children: ReactNode; style?: ViewStyle }) {
@@ -52,10 +89,11 @@ export function Button({
   accessibilityHint?: string;
   testID?: string;
 }) {
+  const f = useFonts();
   const palette = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     help: { bg: colors.help, fg: colors.onHelp, border: colors.help },
-    quiet: { bg: colors.surface, fg: colors.primary, border: colors.border },
+    quiet: { bg: 'transparent', fg: colors.text, border: colors.text },
   }[kind];
   return (
     <Pressable
@@ -63,16 +101,16 @@ export function Button({
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: palette.bg, borderColor: palette.border, opacity: pressed ? 0.85 : 1 }]}>
-      {icon ? <Ionicons name={icon} size={22} color={palette.fg} /> : null}
-      <Text maxFontSizeMultiplier={2} style={[styles.buttonText, { color: palette.fg }]}>
+      style={({ pressed }) => [styles.button, { backgroundColor: palette.bg, borderColor: palette.border, opacity: pressed ? 0.8 : 1 }]}>
+      {icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
+      <Text maxFontSizeMultiplier={2} style={[styles.buttonText, { color: palette.fg, fontFamily: f.strong }]}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** A big, tappable choice card with an icon (used on the "What's happening?" screen). */
+/** A large, tappable choice row with an icon (used on the "What's happening?" screen). */
 export function ChoiceCard({ label, icon, onPress, testID, selected }: { label: string; icon: IconName; onPress: () => void; testID?: string; selected?: boolean }) {
   return (
     <Pressable
@@ -80,24 +118,25 @@ export function ChoiceCard({ label, icon, onPress, testID, selected }: { label: 
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, selected && { borderColor: colors.primary, backgroundColor: colors.primaryLight }, pressed && { backgroundColor: colors.primaryLight }]}>
-      <View style={styles.choiceIcon}>
-        <Ionicons name={icon} size={26} color={colors.primary} />
-      </View>
+      style={({ pressed }) => [styles.choice, (selected || pressed) && { backgroundColor: colors.primaryLight, borderColor: colors.text }]}>
+      <Ionicons name={icon} size={24} color={colors.text} />
       <AppText style={{ flex: 1, fontSize: fontSize.button }}>{label}</AppText>
+      {selected ? <Ionicons name="checkmark" size={20} color={colors.text} /> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  screenInner: { padding: spacing.md, gap: spacing.md },
-  body: { fontSize: fontSize.body, color: colors.text, lineHeight: 24 },
-  small: { fontSize: fontSize.small, color: colors.textSecondary, lineHeight: 21 },
-  muted: { fontSize: fontSize.body, color: colors.textSecondary, lineHeight: 24 },
-  title: { fontSize: fontSize.title, color: colors.text, fontWeight: '600', lineHeight: 34 },
-  heading: { fontSize: fontSize.heading, color: colors.text, fontWeight: '600', lineHeight: 28 },
-  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+  screenInner: { padding: spacing.lg, gap: spacing.md },
+  body: { fontSize: fontSize.body, color: colors.text, lineHeight: 26 },
+  small: { fontSize: fontSize.small, color: colors.textSecondary, lineHeight: 22 },
+  muted: { fontSize: fontSize.body, color: colors.textSecondary, lineHeight: 26 },
+  title: { fontSize: fontSize.title, color: colors.text, lineHeight: 38 },
+  heading: { fontSize: fontSize.heading, color: colors.text, lineHeight: 28 },
+  label: { fontSize: fontSize.label, color: colors.label, lineHeight: 18 },
+  rule: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: spacing.md, gap: spacing.sm },
+  card: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   button: {
     minHeight: minTap + 6,
     borderRadius: radius.md,
@@ -108,17 +147,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  buttonText: { fontSize: fontSize.button, fontWeight: '600' },
+  buttonText: { fontSize: fontSize.button },
   choice: {
-    minHeight: 72,
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  choiceIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
 });

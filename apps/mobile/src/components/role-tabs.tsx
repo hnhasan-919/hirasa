@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { colors, spacing } from '@hirasa/shared';
 import { HelpNowButton } from './help-now-button';
 import { PracticeBanner } from './practice-banner';
+import { useFonts } from '@/lib/typography';
 import type { IconName } from './ui';
 
 export type TabDef = { name: string; titleKey: string; icon: IconName };
@@ -20,7 +21,7 @@ function SettingsButton() {
       onPress={() => router.push('/settings')}
       hitSlop={12}
       style={{ paddingHorizontal: spacing.md, minHeight: 48, justifyContent: 'center' }}>
-      <Ionicons name="settings-outline" size={24} color={colors.primary} />
+      <Ionicons name="settings-outline" size={22} color={colors.text} />
     </Pressable>
   );
 }
@@ -28,6 +29,7 @@ function SettingsButton() {
 /** Shared tab layout: each role sees only its own tabs, plus the practice banner and Help now button. */
 export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
   const { t } = useTranslation();
+  const f = useFonts();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Tabs
@@ -40,12 +42,12 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
-          headerTitleStyle: { color: colors.text, fontWeight: '600' },
+          headerTitleStyle: { color: colors.text, fontFamily: f.body, fontSize: 20 },
           headerRight: () => <SettingsButton />,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.textSecondary,
-          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: 64, paddingTop: 6 },
-          tabBarLabelStyle: { fontSize: 13 },
+          tabBarActiveTintColor: colors.text,
+          tabBarInactiveTintColor: colors.label,
+          tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border, minHeight: 64, paddingTop: 6 },
+          tabBarLabelStyle: { fontSize: 13, fontFamily: f.body },
         }}>
         {tabs.map((tab) => (
           <Tabs.Screen
@@ -53,7 +55,9 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
             name={tab.name}
             options={{
               title: t(tab.titleKey),
-              tabBarIcon: ({ color, size }) => <Ionicons name={tab.icon} color={String(color)} size={size} />,
+              tabBarIcon: ({ color, size, focused }) => (
+                <Ionicons name={focused ? (tab.icon.replace('-outline', '') as IconName) : tab.icon} color={String(color)} size={size} />
+              ),
             }}
           />
         ))}

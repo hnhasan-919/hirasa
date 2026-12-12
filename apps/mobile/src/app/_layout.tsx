@@ -1,11 +1,15 @@
 import '@/lib/i18n';
+import { NotoSansArabic_400Regular, NotoSansArabic_600SemiBold } from '@expo-google-fonts/noto-sans-arabic';
+import { Questrial_400Regular } from '@expo-google-fonts/questrial';
+import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
+import { useFonts } from 'expo-font';
 import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@hirasa/shared';
+import { colors, fonts } from '@hirasa/shared';
 import { AppStateProvider, useApp } from '@/lib/app-state';
 
 SplashScreen.preventAutoHideAsync();
@@ -13,12 +17,22 @@ SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const { ready, role, rtl } = useApp();
   const { t } = useTranslation();
+  const [fontsLoaded, fontError] = useFonts({
+    Questrial_400Regular,
+    SpaceMono_400Regular,
+    NotoSansArabic_400Regular,
+    NotoSansArabic_600SemiBold,
+  });
+  // If fonts fail to load, carry on with system fonts — the app must always open.
+  const fontsReady = fontsLoaded || !!fontError;
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    if (ready && fontsReady) SplashScreen.hideAsync();
+  }, [ready, fontsReady]);
 
-  if (!ready) return null;
+  if (!ready || !fontsReady) return null;
+
+  const headerFont = rtl ? fonts.arabic : fonts.body;
 
   return (
     // `direction` flips rows, padding and the tab order for Arabic, Urdu, Persian and Pashto.
@@ -30,7 +44,7 @@ function RootNavigator() {
             headerStyle: { backgroundColor: colors.background },
             headerShadowVisible: false,
             headerTintColor: colors.primary,
-            headerTitleStyle: { color: colors.text },
+            headerTitleStyle: { color: colors.text, fontFamily: headerFont },
             contentStyle: { backgroundColor: colors.background },
             headerBackTitle: t('common.back'),
           }}>
