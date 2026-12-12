@@ -14,6 +14,8 @@ Hirasa (Arabic for "guarding, keeping watch") is a calm, multilingual app that h
 | `apps/web` | Backend API + admin web dashboard (Next.js) | Vercel |
 | `packages/shared` | Theme colors, translations (13 languages, RTL), data types, the "Help now" rules | Used by both apps |
 
+**Live web app:** https://hirasa.vercel.app (deploys automatically from `main`)
+
 ## Run it on your computer
 
 You need Node.js and pnpm (`brew install pnpm`).
@@ -47,7 +49,7 @@ We plan to use **Neon Postgres** (Phase 2). It's available from the Vercel Marke
 
 These touch your accounts, so they're done by you (or with your OK):
 
-1. **Vercel:** in vercel.com → Add New → Project, import `hnhasan-919/hirasa`. Set **Root Directory** to `apps/web`. Vercel detects Next.js and pnpm. Every push to `main` then deploys.
+1. **Vercel: done.** The `hirasa` project is linked to this repo with Root Directory `apps/web`, and every push to `main` deploys to https://hirasa.vercel.app.
 2. **Expo account:** create a free account at expo.dev. Then, from `apps/mobile`, run `npx eas-cli@latest login` and `npx eas-cli@latest init`. That links the project and adds its ID to `app.json`.
 3. **Expo ↔ GitHub:** in expo.dev → Project → GitHub, install the Expo GitHub App and link the repo. Set the **base directory** to `apps/mobile`. Run one build from your computer first (`npx eas-cli@latest build --profile preview --platform android`).
 4. **Apple (later):** installing on other people's iPhones or publishing to the App Store needs an Apple Developer Program membership ($99/year). Android test builds and Expo Go don't.

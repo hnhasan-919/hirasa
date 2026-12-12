@@ -10,6 +10,19 @@ describe('AlAdhan helpers', () => {
     expect(url.searchParams.get('method')).toBe('2');
   });
 
+  it('prefers coordinates when given', () => {
+    const q = PrayerTimesQuery.parse({ latitude: '43.04', longitude: '-87.91', address: 'ignored street' });
+    const url = new URL(aladhanUrl(q, new Date(Date.UTC(2027, 2, 1))));
+    expect(url.pathname).toBe('/v1/timings/01-03-2027');
+    expect(url.searchParams.get('latitude')).toBe('43.04');
+    expect(url.searchParams.get('address')).toBeNull();
+  });
+
+  it('needs coordinates or an address', () => {
+    expect(PrayerTimesQuery.safeParse({ latitude: '43' }).success).toBe(false);
+    expect(PrayerTimesQuery.safeParse({}).success).toBe(false);
+  });
+
   it('rejects a bad date', () => {
     expect(PrayerTimesQuery.safeParse({ address: 'abc street', date: '2027-03-01' }).success).toBe(false);
   });
