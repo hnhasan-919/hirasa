@@ -1,0 +1,13 @@
+{
+  "name": "hirasa",
+  "private": true,
+  "description": "Hirasa — keeping our masjid a place of safety.",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "mobile": "pnpm --filter @hirasa/mobile start",
+    "web": "pnpm --filter @hirasa/web dev",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint"
+  }
+}

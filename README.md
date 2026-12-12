@@ -1,0 +1,60 @@
+# Hirasa · حراسة
+
+**Keeping our masjid a place of safety.**
+
+Hirasa (Arabic for "guarding, keeping watch") is a calm, multilingual app that helps mosques coordinate volunteer security, respond to emergencies, and train volunteers.
+
+> Hirasa helps you call 911 faster. It does not replace calling 911.
+
+## What's in this repo
+
+| Folder | What it is | Where it runs |
+|---|---|---|
+| `apps/mobile` | The phone app (Expo / React Native, Expo Router) | Expo Go for demos; EAS Build for iOS/Android |
+| `apps/web` | Backend API + admin web dashboard (Next.js) | Vercel |
+| `packages/shared` | Theme colors, translations (13 languages, RTL), data types, the "Help now" rules | Used by both apps |
+
+## Run it on your computer
+
+You need Node.js and pnpm (`brew install pnpm`).
+
+```bash
+pnpm install
+pnpm mobile        # starts Expo — scan the QR code with Expo Go on your phone
+pnpm web           # starts the web app at http://localhost:3000
+pnpm test          # all tests
+pnpm typecheck
+```
+
+Practice mode is **on** by default: nothing dials 911 or alerts anyone outside the mosque until an admin turns it off in Settings.
+
+## Safety rules the code enforces
+
+- "Help now" opens the phone's **own dialer** with `tel:911`. The app never places calls itself.
+- In practice mode, nothing dials and no one outside the mosque is contacted. See `packages/shared/src/emergency.test.ts` and `apps/mobile/src/__tests__/`.
+- Hirasa never invents phone numbers. Demo data is fictional and uses 555-01xx numbers.
+- Reports describe behavior, vehicles and events, never what someone looks like.
+
+## Translations
+
+English is the source. Arabic is translated but **needs review by a native speaker** before real use. The other 11 languages (Urdu, Bengali, Somali, Persian, Turkish, Bosnian, French, Spanish, Indonesian, Swahili, Pashto) fall back to English for now. Strings live in `packages/shared/src/i18n/locales/`.
+
+## Database choice
+
+We plan to use **Neon Postgres** (Phase 2). It's available from the Vercel Marketplace, so connecting it sets `DATABASE_URL` in Vercel automatically. It has a free tier, and its serverless driver works well with Vercel Functions.
+
+## Setup steps you do by hand
+
+These touch your accounts, so they're done by you (or with your OK):
+
+1. **Vercel:** in vercel.com → Add New → Project, import `hnhasan-919/hirasa`. Set **Root Directory** to `apps/web`. Vercel detects Next.js and pnpm. Every push to `main` then deploys.
+2. **Expo account:** create a free account at expo.dev. Then, from `apps/mobile`, run `npx eas-cli@latest login` and `npx eas-cli@latest init`. That links the project and adds its ID to `app.json`.
+3. **Expo ↔ GitHub:** in expo.dev → Project → GitHub, install the Expo GitHub App and link the repo. Set the **base directory** to `apps/mobile`. Run one build from your computer first (`npx eas-cli@latest build --profile preview --platform android`).
+4. **Apple (later):** installing on other people's iPhones or publishing to the App Store needs an Apple Developer Program membership ($99/year). Android test builds and Expo Go don't.
+
+## Build phases
+
+- **Phase 1 (done):** theme, translations with RTL, role-based tabs, the "Help now" flow with practice mode
+- **Phase 2:** admin onboarding, offline contacts directory, volunteer Today and Report tabs, incident log, database
+- **Phase 3:** schedule and posts with AlAdhan prayer times, shift claiming, Learn lessons
+- **Phase 4:** readiness score, CISA self-assessment and grant draft, teach mode, congregant alerts and "I'm safe"

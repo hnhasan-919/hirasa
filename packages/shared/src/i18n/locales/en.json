@@ -1,0 +1,132 @@
+{
+  "common": {
+    "appName": "Hirasa",
+    "tagline": "Keeping our masjid a place of safety.",
+    "welcome": "You're safe here. Let's get ready together.",
+    "practiceBanner": "Practice mode — no real calls or alerts.",
+    "notAReplacement": "Hirasa helps you call 911 faster. It does not replace calling 911.",
+    "sampleData": "Sample data",
+    "back": "Back",
+    "close": "Close",
+    "done": "Done",
+    "cancel": "Cancel",
+    "settings": "Settings",
+    "comingSoon": "This part is coming soon."
+  },
+  "help": {
+    "button": "Help now",
+    "title": "What's happening?",
+    "subtitle": "Take a breath. Choose the closest match.",
+    "types": {
+      "armed": "Someone may be armed or violent",
+      "medical": "Medical emergency",
+      "suspicious": "Suspicious person or item",
+      "fire": "Fire or smoke",
+      "threat": "We received a threat"
+    }
+  },
+  "call": {
+    "title": "Call 911 now",
+    "callButton": "Call 911",
+    "practiceCallButton": "Practice: pretend to call 911",
+    "practiceCalled": "Practice only. No call was made.",
+    "dialFailed": "Your phone could not open the dialer. Please dial 911 yourself now.",
+    "whatToSay": "What to say",
+    "scriptMosque": "I'm at {{mosque}}.",
+    "scriptAddress": "The address is {{address}}.",
+    "scriptCrossStreet": "The nearest cross street is {{crossStreet}}.",
+    "scriptEntrance": "I'm at the {{entrance}}.",
+    "scriptHeadcount": "About {{count}} people are inside.",
+    "scriptWhat": "What's happening: {{what}}.",
+    "entrance": "Where are you?",
+    "headcount": "People inside (about)",
+    "fewer": "Fewer",
+    "more": "More",
+    "teamAlerted": "Your team and admins have been alerted.",
+    "teamAlertedPractice": "Practice alert shown to your team only.",
+    "afterCall": "When you are safe",
+    "nextCalls": "See next calls"
+  },
+  "threat": {
+    "title": "We received a threat",
+    "intro": "You are not alone. Let's write down what happened.",
+    "dangerQuestion": "Is anyone in danger right now?",
+    "dangerYes": "Yes — call 911",
+    "dangerNo": "No, not right now",
+    "howQuestion": "How did it come?",
+    "channels": {
+      "call": "Phone call",
+      "letter": "Letter or note",
+      "email": "Email or message",
+      "online": "Online post",
+      "inPerson": "In person"
+    },
+    "details": "What did it say?",
+    "detailsHint": "Write the exact words if you can. Describe what happened, not what someone looked like.",
+    "nextSteps": "Next steps",
+    "stepPolice": "Call the police non-emergency line.",
+    "stepFbi": "Report it at tips.fbi.gov.",
+    "stepCair": "Tell your CAIR chapter.",
+    "save": "Save to incident log",
+    "saved": "Saved. Thank you for writing this down."
+  },
+  "next": {
+    "title": "Next calls",
+    "subtitle": "Make these calls once everyone is safe.",
+    "police": "Police (non-emergency)",
+    "fbi": "FBI tip line",
+    "cair": "CAIR chapter",
+    "cisa": "CISA security advisor",
+    "cisaHelp": "A free government advisor who helps places of worship stay safe.",
+    "hospital": "Nearest hospital",
+    "call": "Call",
+    "verifiedBy": "Checked by {{name}} on {{date}}",
+    "notVerified": "Not checked yet",
+    "startRecord": "Start an incident record",
+    "recordStarted": "Incident record started."
+  },
+  "roles": {
+    "admin": "Admin",
+    "adminHelp": "Imam or mosque director. Sets up and runs Hirasa.",
+    "volunteer": "Volunteer",
+    "volunteerHelp": "Door and parking lot team.",
+    "congregant": "Congregant",
+    "congregantHelp": "Gets calm alerts and can check in as safe."
+  },
+  "tabs": {
+    "home": "Home",
+    "schedule": "Schedule",
+    "people": "People",
+    "incidents": "Incidents",
+    "more": "More",
+    "today": "Today",
+    "report": "Report",
+    "learn": "Learn",
+    "contacts": "Contacts",
+    "alerts": "Alerts",
+    "safe": "I'm safe"
+  },
+  "screens": {
+    "home": "Your readiness score, the next busy prayer, and open posts will show here.",
+    "schedule": "Prayer times, Ramadan nights, and volunteer posts will show here.",
+    "people": "Invite volunteers and see who has finished training.",
+    "incidents": "Every report in one place, with patterns and easy exports.",
+    "more": "Readiness and grants, contacts and plans, and teach mode.",
+    "today": "Your next shift, your post, and your checklist will show here.",
+    "report": "Something doesn't feel right? You'll report it here in three taps.",
+    "learn": "Short lessons to get you ready for your first shift.",
+    "contacts": "Key phone numbers, saved on your phone so they work offline.",
+    "alerts": "No alerts right now. All is calm.",
+    "safe": "After an incident, tap here to let your family know you're safe."
+  },
+  "settings": {
+    "language": "Language",
+    "role": "Demo: switch role",
+    "roleHelp": "For demos only. See the app as each person would.",
+    "practice": "Practice mode",
+    "practiceHelp": "When this is on, nothing calls 911 or alerts anyone outside your masjid.",
+    "restartForDirection": "The app will restart to change the reading direction.",
+    "translationReview": "Translations other than English need review by a native speaker.",
+    "englishForNow": "{{name}} (English for now)"
+  }
+}
