@@ -61,6 +61,8 @@ type AppState = Settings & {
   removeContact(id: string): Promise<void>;
   joinTeam(code: string): Promise<'ok' | Fail>;
   leaveTeam(): void;
+  /** Admin only: erases the masjid and its reports from the server, then from this phone. */
+  deleteMasjid(): Promise<'ok' | Fail>;
   syncNow(): Promise<void>;
   refreshIncidents(): Promise<void>;
   setIncidentStatus(id: string, status: IncidentStatus): Promise<void>;
@@ -228,6 +230,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return 'ok';
       },
       leaveTeam: () => updateData((cur) => ({ ...EMPTY, checklist: cur.checklist })),
+      deleteMasjid: async () => {
+        const key = dataRef.current.team?.adminKey;
+        if (key) {
+          const r = await api.deleteMosque({ adminKey: key });
+          // denied = the server no longer knows this key (already deleted); notSetUp = nothing was ever stored there.
+          if (!r.ok && r.reason !== 'denied' && r.reason !== 'notSetUp') return r.reason;
+        }
+        updateData(() => EMPTY);
+        return 'ok';
+      },
       syncNow,
       refreshIncidents,
       setIncidentStatus: async (id, status) => {

@@ -51,6 +51,7 @@ export const api = {
   updateMosque: (auth: Auth, mosque: MosqueInput, contacts: Contact[]) =>
     call('/api/mosques', { method: 'PUT', auth, body: { mosque, contacts } }, () => true as const),
   joinTeam: (teamCode: string) => call('/api/team', { auth: { teamCode } }, (j) => TeamResponse.parse(j)),
+  deleteMosque: (auth: Auth) => call('/api/mosques', { method: 'DELETE', auth }, () => true as const),
   uploadIncident: (auth: Auth, incident: IncidentUpload) => call('/api/incidents', { method: 'POST', auth, body: incident }, () => true as const),
   listIncidents: (auth: Auth) => call('/api/incidents', { auth }, (j) => z.object({ incidents: z.array(IncidentSchema) }).parse(j).incidents),
   setIncidentStatus: (auth: Auth, id: string, status: IncidentStatus) =>

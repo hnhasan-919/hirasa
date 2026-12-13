@@ -275,6 +275,13 @@
   "more": {
     "details": "Masjid details",
     "contacts": "Contacts",
-    "soon": "Readiness, grants, plans and teach mode are coming soon."
+    "soon": "Readiness, grants, plans and teach mode are coming soon.",
+    "delete": "Delete my masjid",
+    "deleteTitle": "Delete this masjid?",
+    "deleteBody": "This erases the masjid's details, contacts and every report, from the Hirasa server and from this phone. Volunteers' team code will stop working. This cannot be undone.",
+    "deleteConfirm": "Yes, delete everything",
+    "deleteFailed": "Nothing was deleted. Check your connection and try again.",
+    "deleted": "Your masjid was deleted. You're back to the sample masjid.",
+    "deleting": "Deleting…"
   }
 }

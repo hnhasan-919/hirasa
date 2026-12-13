@@ -31,3 +31,13 @@ export async function PUT(req: Request) {
     return json({ ok: true });
   });
 }
+
+/** DELETE /api/mosques — the admin erases the masjid, its contacts and every report. Cannot be undone. */
+export async function DELETE(req: Request) {
+  return withStore(async (store) => {
+    const found = await byAdminKey(store, req);
+    if (!found) return json({ error: 'Only the admin phone can delete this masjid.' }, 403);
+    await store.deleteMosque(found.mosque.id);
+    return json({ ok: true });
+  });
+}

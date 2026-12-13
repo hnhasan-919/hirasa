@@ -66,3 +66,59 @@ it('setup starts empty, saves on the phone when the server is not ready, and nev
   expect(await screen.findByText('Saved on this phone. Team sharing turns on once the Hirasa server is set up.')).toBeTruthy();
   expect(probe()).toMatchObject({ usingSample: false, contacts: 0 });
 });
+
+const More = require('@/app/(admin)/more').default;
+function SetupAndMore() {
+  return (
+    <>
+      <Setup />
+      <More />
+    </>
+  );
+}
+const ADMIN_KEY = 'test-admin-key-0123456789abcdef';
+async function setUpRealMasjid() {
+  await renderRouter({ index: Wrap(SetupAndMore) }, { initialUrl: '/' });
+  expect(screen.queryByTestId('more-delete')).toBeNull(); // nothing to delete while exploring the sample
+  await fireEvent.changeText(await screen.findByTestId('setup-name'), 'Test Masjid');
+  await fireEvent.changeText(screen.getByTestId('setup-address'), '1 Example Road, Testville');
+  await fireEvent.changeText(screen.getByTestId('setup-entrance'), 'Front door');
+  await fireEvent.press(screen.getByTestId('setup-save'));
+  expect(await screen.findByText('Shared with your team.')).toBeTruthy();
+  expect(probe().usingSample).toBe(false);
+}
+const registered = (init: RequestInit) => {
+  const body = JSON.parse(String(init.body));
+  return { ok: true, status: 201, json: async () => ({ mosque: { ...body.mosque, id: 'm-test', sample: false }, teamCode: 'ABCD-EFGH', adminKey: ADMIN_KEY }) };
+};
+
+it('the admin can delete the masjid: it is erased on the server first, then on the phone', async () => {
+  fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
+    init.method === 'POST' ? registered(init) : { ok: true, status: 200, json: async () => ({ ok: true }) },
+  );
+  await setUpRealMasjid();
+
+  await fireEvent.press(screen.getByTestId('more-delete'));
+  expect(screen.getByText('Delete this masjid?')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('more-delete-confirm'));
+
+  expect(await screen.findByText("Your masjid was deleted. You're back to the sample masjid.")).toBeTruthy();
+  const del = fetchMock.mock.calls.find(([, init]) => init.method === 'DELETE');
+  expect(del?.[0]).toMatch(/\/api\/mosques$/);
+  expect(del?.[1].headers['x-admin-key']).toBe(ADMIN_KEY);
+  expect(probe()).toMatchObject({ usingSample: true });
+});
+
+it('if the server cannot be reached, nothing is deleted and the admin can try again', async () => {
+  fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+    if (init.method === 'POST') return registered(init);
+    throw new TypeError('Network request failed');
+  });
+  await setUpRealMasjid();
+
+  await fireEvent.press(screen.getByTestId('more-delete'));
+  await fireEvent.press(screen.getByTestId('more-delete-confirm'));
+  expect(await screen.findByText('Nothing was deleted. Check your connection and try again.')).toBeTruthy();
+  expect(probe().usingSample).toBe(false);
+  expect(screen.getByTestId('more-delete')).toBeTruthy();
+});

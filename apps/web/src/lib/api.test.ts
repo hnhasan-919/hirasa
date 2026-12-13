@@ -1,6 +1,6 @@
 import { DEMO_CONTACTS, DEMO_MOSQUE, newId } from '@hirasa/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { POST as createMosque, PUT as updateMosque } from '@/app/api/mosques/route';
+import { DELETE as deleteMosque, POST as createMosque, PUT as updateMosque } from '@/app/api/mosques/route';
 import { GET as getTeam } from '@/app/api/team/route';
 import { GET as listIncidents, POST as postIncident } from '@/app/api/incidents/route';
 import { PATCH as patchIncident } from '@/app/api/incidents/[id]/route';
@@ -48,6 +48,20 @@ describe('setup and joining', () => {
     expect((await updateMosque(req('PUT', body, { 'x-admin-key': adminKey }))).status).toBe(200);
     const team = await (await getTeam(req('GET', undefined, { 'x-team-code': teamCode }))).json();
     expect(team.mosque.name).toBe('Masjid An-Noor (updated)');
+  });
+
+  it('only the admin key can delete the masjid, and it erases its reports', async () => {
+    const { teamCode, adminKey } = await register();
+    const other = await register();
+    await postIncident(req('POST', report(), { 'x-team-code': teamCode }));
+    await postIncident(req('POST', report(), { 'x-team-code': other.teamCode }));
+    expect((await deleteMosque(req('DELETE', undefined, { 'x-team-code': teamCode }))).status).toBe(403);
+    expect((await deleteMosque(req('DELETE', undefined, { 'x-admin-key': adminKey }))).status).toBe(200);
+    expect((await getTeam(req('GET', undefined, { 'x-team-code': teamCode }))).status).toBe(404);
+    expect((await listIncidents(req('GET', undefined, { 'x-admin-key': adminKey }))).status).toBe(403);
+    // The other masjid is untouched.
+    const log = await (await listIncidents(req('GET', undefined, { 'x-admin-key': other.adminKey }))).json();
+    expect(log.incidents).toHaveLength(1);
   });
 
   it('rejects incomplete setup', async () => {

@@ -30,5 +30,9 @@ it('Postgres store: create, find, report, dedupe, resolve', async () => {
 
   await store.updateMosque('m-test', { ...mosque, name: 'Renamed' }, []);
   expect((await store.findByTeamCode('team-hash'))?.mosque.name).toBe('Renamed');
+
+  await store.deleteMosque('m-test');
+  expect(await store.findByTeamCode('team-hash')).toBeNull();
+  expect(await store.listIncidents('m-test')).toHaveLength(0);
   await db.close();
 }, 30000);

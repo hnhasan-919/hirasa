@@ -16,6 +16,8 @@ export interface Store {
   addIncident(mosqueId: string, i: IncidentUpload): Promise<{ created: boolean }>;
   listIncidents(mosqueId: string, limit?: number): Promise<Incident[]>;
   setIncidentStatus(mosqueId: string, id: string, status: IncidentStatus): Promise<boolean>;
+  /** Erases the masjid and every report it has (incidents cascade). */
+  deleteMosque(id: string): Promise<void>;
 }
 
 type Row = Record<string, unknown>;
@@ -119,6 +121,11 @@ export function postgresStore(q: Query): Store {
       const rows = await q(`UPDATE incidents SET status = $3 WHERE id = $2 AND mosque_id = $1 RETURNING id`, [mosqueId, id, status]);
       return rows.length > 0;
     },
+    async deleteMosque(id) {
+      await ensure();
+      await q(`DELETE FROM incidents WHERE mosque_id = $1`, [id]);
+      await q(`DELETE FROM mosques WHERE id = $1`, [id]);
+    },
   };
 }
 
@@ -156,6 +163,10 @@ export function memoryStore(): Store {
       if (!i || i.mosqueId !== mosqueId) return false;
       incidents.set(id, { ...i, status });
       return true;
+    },
+    async deleteMosque(id) {
+      mosques.delete(id);
+      for (const [k, i] of incidents) if (i.mosqueId === id) incidents.delete(k);
     },
   };
 }
