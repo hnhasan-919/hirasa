@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, LANGUAGES, spacing, type Role } from '@hirasa/shared';
+import { colors, spacing, type Role } from '@hirasa/shared';
+import { LanguagePicker } from '@/components/language-picker';
 import { AppText, Card, ChoiceCard, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 
@@ -52,16 +53,7 @@ export default function Settings() {
 
       <AppText variant="heading">{t('settings.language')}</AppText>
       <AppText variant="small">{t('settings.translationReview')}</AppText>
-      {LANGUAGES.map((l) => (
-        <ChoiceCard
-          key={l.code}
-          testID={`lang-${l.code}`}
-          label={l.status === 'missing' ? t('settings.englishForNow', { name: l.nativeName }) : l.nativeName}
-          icon="language-outline"
-          selected={app.language === l.code}
-          onPress={() => app.setLanguage(l.code)}
-        />
-      ))}
+      <LanguagePicker />
     </Screen>
   );
 }

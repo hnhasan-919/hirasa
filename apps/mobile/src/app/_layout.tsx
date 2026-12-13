@@ -49,6 +49,7 @@ function RootNavigator() {
             headerBackTitle: t('common.back'),
           }}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
           <Stack.Protected guard={role === 'admin'}>
             <Stack.Screen name="(admin)" options={{ headerShown: false }} />
             <Stack.Screen name="setup" options={{ title: t('setup.title') }} />

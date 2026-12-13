@@ -139,6 +139,10 @@ it('joining a real team asks for a first name and sends only that', async () => 
   expect(await screen.findByText('Please add your first name.')).toBeTruthy();
   await fireEvent.changeText(screen.getByTestId('join-name'), ' Sam ');
   await fireEvent.press(screen.getByTestId('join-button'));
+  // A popup shows which masjid the code belongs to before joining.
+  expect((await screen.findByTestId('join-confirm-masjid')).props.children).toBe('Test Masjid');
+  expect(fetchMock.mock.calls.some(([u, i]) => u.includes('/api/members') && i.method === 'POST')).toBe(false);
+  await fireEvent.press(screen.getByTestId('join-confirm'));
 
   expect(await screen.findByTestId('briefing-text')).toBeTruthy();
   const add = fetchMock.mock.calls.find(([u, i]) => u.includes('/api/members') && i.method === 'POST');

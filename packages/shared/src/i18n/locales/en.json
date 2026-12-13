@@ -249,7 +249,8 @@
     "seeAll": "See the full schedule",
     "partners": "With {{names}}",
     "alone": "No partner yet",
-    "briefing": "From your admin"
+    "briefing": "From your admin",
+    "noScheduleYet": "The schedule isn't ready yet. Check back soon."
   },
   "report": {
     "title": "Report something",
@@ -586,8 +587,9 @@
     "comingSoon": "Hirasa is not in the app stores yet. Your admin will let you know when it is.",
     "steps": [
       "Install Hirasa on your phone.",
-      "Open it and choose Volunteer.",
-      "Enter the team code from your invite, and your first name."
+      "Open it and choose your language.",
+      "Choose \"I'm a volunteer\", then enter the team code from your invite and your first name.",
+      "Check that it's your masjid, then join."
     ]
   },
   "onboarding": {
@@ -652,5 +654,25 @@
     "no911": "Use the non-emergency number here. 911 is already built in to Help now.",
     "manual": "Enter the times myself",
     "manualFrom": "Your times"
+  },
+  "welcome": {
+    "languageTitle": "Choose your language",
+    "languageHelp": "You can change this later in Settings.",
+    "whoTitle": "Who are you?",
+    "volunteer": "I'm a volunteer. I have a team code",
+    "admin": "I'm setting up my masjid",
+    "congregant": "I pray at the masjid",
+    "changeLanguage": "Change language",
+    "joinTitle": "Join your masjid team",
+    "joinHelp": "Type the team code from your invite.",
+    "checking": "Checking the code…",
+    "codeNotFound": "We couldn't find that code. Check it with your admin.",
+    "confirmTitle": "Is this your masjid?",
+    "invitedBy": "Invited by {{name}}",
+    "invitedByAdmin": "Invited by your masjid's admin",
+    "confirmHelp": "You'll join as {{name}}. Only your first name is shared with this team.",
+    "confirm": "Yes, join this team",
+    "notMine": "No, that's not my masjid",
+    "appLanguage": "App language"
   }
 }

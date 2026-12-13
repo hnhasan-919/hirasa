@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, MosqueInputSchema, spacing } from '@hirasa/shared';
+import { colors, LANGUAGES, MosqueInputSchema, spacing } from '@hirasa/shared';
 import { ContactsStep, InviteStep, PrayerStep } from '@/components/onboarding';
 import { SyncNote } from '@/components/sync-note';
 import { TeamCodeCard } from '@/components/team-code';
@@ -102,6 +102,17 @@ function DetailsStep({ onboarding, onNext, onDone }: { onboarding: boolean; onNe
 
   return (
     <View style={{ gap: spacing.md }}>
+      {onboarding ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="label">{t('welcome.appLanguage')}</AppText>
+          <Chips>
+            {LANGUAGES.filter((l) => l.status !== 'missing').map((l) => (
+              <Chip key={l.code} testID={`setup-lang-${l.code}`} label={l.nativeName} selected={app.language === l.code} onPress={() => app.setLanguage(l.code)} />
+            ))}
+          </Chips>
+          <AppText variant="small">{t('welcome.languageHelp')}</AppText>
+        </View>
+      ) : null}
       <AppText variant="muted">{t('setup.intro')}</AppText>
       <Field testID="setup-name" label={t('setup.name')} value={name} onChangeText={setName} placeholder={t('setup.namePlaceholder')} />
       <Field testID="setup-address" label={t('setup.address')} help={t('setup.addressHelp')} value={address} onChangeText={setAddress} autoComplete="street-address" />

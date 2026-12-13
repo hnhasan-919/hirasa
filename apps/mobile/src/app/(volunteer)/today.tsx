@@ -3,9 +3,10 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, coverage, MemberNameSchema, minTap, spacing, TeamCodeSchema } from '@hirasa/shared';
+import { colors, coverage, MemberNameSchema, minTap, spacing } from '@hirasa/shared';
 import { AppText, Button, Card, Chip, Chips, Field, Note, Row, Rule, Screen } from '@/components/ui';
-import { api, type Fail } from '@/lib/api';
+import { api } from '@/lib/api';
+import { JoinForm } from '@/components/join-team';
 import { useApp } from '@/lib/app-state';
 import { nextPrayer, PRAYERS } from '@/lib/prayer';
 import { clock, dayLabel, isOver, myShifts, serviceTitle } from '@/lib/team';
@@ -17,39 +18,10 @@ type Cached = { date: string; lat: number | null; lng: number | null; timings: R
 
 function JoinTeam() {
   const { t } = useTranslation();
-  const { joinTeam } = useApp();
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const join = async () => {
-    const parsed = TeamCodeSchema.safeParse(code);
-    const n = MemberNameSchema.safeParse(name);
-    setError(parsed.success ? null : t('today.badCode'));
-    setNameError(n.success ? null : t('today.badName'));
-    if (!parsed.success || !n.success) return;
-    setBusy(true);
-    const r = await joinTeam(parsed.data, n.data);
-    setBusy(false);
-    setError(r === 'ok' ? null : t(`sync.${r satisfies Fail}`));
-  };
   return (
     <Card tone="surface">
       <AppText variant="heading">{t('today.joinTitle')}</AppText>
-      <Field
-        testID="join-code"
-        label={t('today.joinHelp')}
-        value={code}
-        onChangeText={(v) => setCode(v.toUpperCase())}
-        placeholder={t('today.codePlaceholder')}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        error={error}
-        style={{ letterSpacing: 2, writingDirection: 'ltr' }}
-      />
-      <Field testID="join-name" label={t('today.nameLabel')} help={t('today.nameHelp')} value={name} onChangeText={setName} placeholder={t('today.namePlaceholder')} autoComplete="given-name" error={nameError} maxLength={40} />
-      <Button testID="join-button" icon="people-outline" label={busy ? t('common.saving') : t('today.join')} onPress={join} />
+      <JoinForm onJoined={() => {}} />
     </Card>
   );
 }
@@ -163,7 +135,8 @@ function OpenPosts() {
           <Button kind="quiet" icon="book-outline" label={t('tabs.learn')} onPress={() => router.navigate('/learn')} />
         </Card>
       ) : null}
-      {open.length === 0 ? <AppText variant="small">{t('today.noOpen')}</AppText> : null}
+      {/* No services at all means the schedule hasn't loaded (or the masjid has no prayer times yet), not that every post is filled. */}
+      {services.length === 0 ? <AppText variant="small">{t('today.noScheduleYet')}</AppText> : open.length === 0 ? <AppText variant="small">{t('today.noOpen')}</AppText> : null}
       {open.map(({ s, c }) => (
         <Pressable
           key={s.id}

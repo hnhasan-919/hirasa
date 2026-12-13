@@ -33,7 +33,8 @@ import { askForReminders, setReminders } from './reminders';
 import { syncIncidents, type LocalIncident } from './sync';
 import { demoShifts, myShifts, remindersFor, SAMPLE_ME } from './team';
 
-type Settings = { role: Role; practice: boolean; language: LanguageCode };
+/** welcomed: the first-launch welcome (language, then who you are) is done. */
+type Settings = { role: Role; practice: boolean; language: LanguageCode; welcomed?: boolean };
 
 /** Everything the phone keeps, so the app works with no connection. */
 type Data = {
@@ -99,6 +100,8 @@ type AppState = Settings & {
   setRole(r: Role): void;
   setPractice(p: boolean): void;
   setLanguage(l: LanguageCode): void;
+  /** Marks the first-launch welcome as done, with the role the person chose. */
+  finishWelcome(r: Role): void;
   addIncident(i: Omit<Incident, 'id' | 'createdAt' | 'mosqueId' | 'status' | 'source'> & Partial<Pick<Incident, 'source'>>): LocalIncident;
   saveSetup(m: MosqueInput): Promise<SetupResult>;
   saveContact(c: Contact): Promise<void>;
@@ -423,6 +426,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
       setRole: (role) => updateSettings({ role }),
       setPractice: (practice) => updateSettings({ practice }),
+      finishWelcome: (role) => updateSettings({ role, welcomed: true }),
       setLanguage: (language) => {
         i18n.changeLanguage(language);
         updateSettings({ language });
