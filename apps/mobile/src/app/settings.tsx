@@ -6,10 +6,9 @@ import { LanguagePicker } from '@/components/language-picker';
 import { AppText, Card, ChoiceCard, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 
-const ROLES: Array<{ role: Role; icon: 'person-circle-outline' | 'shield-checkmark-outline' | 'people-outline' }> = [
+const ROLES: Array<{ role: Role; icon: 'person-circle-outline' | 'shield-checkmark-outline' }> = [
   { role: 'admin', icon: 'person-circle-outline' },
   { role: 'volunteer', icon: 'shield-checkmark-outline' },
-  { role: 'congregant', icon: 'people-outline' },
 ];
 
 export default function Settings() {

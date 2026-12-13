@@ -9,6 +9,7 @@ import { AppText, Button, ChoiceCard, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 
 type Step = 'language' | 'who' | 'join';
+// For now Hirasa is only for volunteers and the admin setting up the masjid.
 const HOME: Record<Role, string> = { admin: '/setup', volunteer: '/today', congregant: '/' };
 
 /** First launch: choose a language, say who you are, and (volunteers) join your masjid with the team code. */
@@ -47,7 +48,6 @@ export default function Welcome() {
         <>
           <ChoiceCard testID="welcome-volunteer" icon="shield-checkmark-outline" label={t('welcome.volunteer')} onPress={() => setStep('join')} />
           <ChoiceCard testID="welcome-admin" icon="person-circle-outline" label={t('welcome.admin')} onPress={() => finish('admin')} />
-          <ChoiceCard testID="welcome-congregant" icon="people-outline" label={t('welcome.congregant')} onPress={() => finish('congregant')} />
           <Button kind="quiet" icon="language-outline" label={t('welcome.changeLanguage')} onPress={() => setStep('language')} />
         </>
       ) : null}

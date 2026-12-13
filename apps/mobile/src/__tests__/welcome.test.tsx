@@ -83,3 +83,11 @@ it('an admin picks a language, then goes straight to masjid setup', async () => 
   await fireEvent.press(screen.getByTestId('welcome-admin'));
   expect(await screen.findByText('Masjid setup')).toBeTruthy();
 });
+
+it('only offers volunteer and admin, not masjid-goers', async () => {
+  await render();
+  await fireEvent.press(await screen.findByTestId('welcome-next'));
+  expect(screen.getByTestId('welcome-volunteer')).toBeTruthy();
+  expect(screen.getByTestId('welcome-admin')).toBeTruthy();
+  expect(screen.queryByTestId('welcome-congregant')).toBeNull();
+});
