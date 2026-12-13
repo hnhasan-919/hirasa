@@ -179,9 +179,10 @@
     "saved": "Saved.",
     "teamCodeTitle": "Your team code",
     "teamCodeHelp": "Volunteers type this code to join your masjid on Hirasa. Share it only with your team.",
-    "share": "Share the code",
-    "shareMessage": "Join our masjid's safety team on Hirasa. Our team code is {{code}}.",
-    "notShared": "Your team code will appear once the details are shared with the server."
+    "share": "Share invite",
+    "shareMessage": "Join our masjid's safety team on Hirasa.\n\n1. Download the app: {{link}}\n2. Open it, choose Volunteer, and enter our team code: {{code}}\n\nPlease share this code only with our team.",
+    "notShared": "Your team code will appear once the details are shared with the server.",
+    "shareHelp": "The invite has a link to download Hirasa and your team code."
   },
   "contacts": {
     "title": "Contacts",
@@ -574,5 +575,17 @@
         }
       ]
     }
+  },
+  "download": {
+    "title": "Join your masjid team",
+    "intro": "Hirasa helps your masjid's volunteers stay ready and get help fast.",
+    "appStore": "Download on the App Store",
+    "playStore": "Get it on Google Play",
+    "comingSoon": "Hirasa is not in the app stores yet. Your admin will let you know when it is.",
+    "steps": [
+      "Install Hirasa on your phone.",
+      "Open it and choose Volunteer.",
+      "Enter the team code from your invite, and your first name."
+    ]
   }
 }
