@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { spacing } from '@hirasa/shared';
+import { ReadinessCard } from '@/components/readiness-card';
 import { SyncNote } from '@/components/sync-note';
 import { AppText, Button, Card, Row, Rule, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
@@ -24,6 +25,8 @@ export default function AdminHome() {
           </>
         ) : null}
       </View>
+
+      <ReadinessCard />
 
       {usingSample ? (
         <Card>

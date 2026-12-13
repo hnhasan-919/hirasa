@@ -47,8 +47,8 @@ export const MemberSchema = z.object({
 });
 export type Member = z.infer<typeof MemberSchema>;
 
-/** What the admin may change about a volunteer. */
-export const MemberAdminPatchSchema = z.object({ role: MemberRoleSchema.optional(), certs: z.array(CertSchema).max(10).optional() });
+/** What the admin may change about a volunteer. lessons: credited after a lesson the admin taught in person. */
+export const MemberAdminPatchSchema = z.object({ role: MemberRoleSchema.optional(), certs: z.array(CertSchema).max(10).optional(), lessons: z.array(LessonIdSchema).max(20).optional() });
 /** What a volunteer may change about themself. */
 export const MemberSelfPatchSchema = z.object({ name: MemberNameSchema.optional(), lessons: z.array(LessonIdSchema).max(20).optional() });
 

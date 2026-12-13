@@ -57,6 +57,19 @@ describe('members', () => {
   });
 });
 
+describe('lessons taught in person', () => {
+  it('the admin credits a lesson, and the volunteer\'s own list never removes it', async () => {
+    const { admin, join } = await setup();
+    const v = await join('V', []);
+    const r = await patchMember(req('PATCH', { lessons: ['greeting', 'reporting'] }, admin), ctx(v.id));
+    expect((await r.json()).member.lessons).toEqual(['greeting', 'reporting']);
+    // The volunteer's phone only knows about helpNow; the saved list keeps all three.
+    const mine = await patchMember(req('PATCH', { lessons: ['helpNow'] }, v.me), ctx(v.id));
+    expect((await mine.json()).member.lessons.sort()).toEqual(['greeting', 'helpNow', 'reporting']);
+    expect((await patchMember(req('PATCH', { lessons: ['greeting'] }, admin), ctx('mem-nobody'))).status).toBe(404);
+  });
+});
+
 describe('schedule and shifts', () => {
   it('the admin saves schedule settings and volunteers get them when they join', async () => {
     const { teamCode, admin } = await setup();

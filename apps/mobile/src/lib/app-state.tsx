@@ -13,7 +13,10 @@ import {
   type Cert,
   type Contact,
   type DayTimings,
+  type Answer,
+  type Assessment,
   type LessonId,
+  type QuestionId,
   type Member,
   type MemberRole,
   type ScheduleSettings,
@@ -59,6 +62,8 @@ type Data = {
   me: { id: string; name: string; key: string } | null;
   lessonsDone: LessonId[];
   lessonsSynced: boolean;
+  /** Phase 4 (admin): the security self-assessment. Kept on the admin's phone. */
+  assessment: Assessment;
 };
 
 const EMPTY: Data = {
@@ -76,6 +81,7 @@ const EMPTY: Data = {
   me: null,
   lessonsDone: [],
   lessonsSynced: true,
+  assessment: { answers: {} },
 };
 
 export type SyncState = 'idle' | 'syncing' | 'synced' | Fail;
@@ -130,7 +136,11 @@ type AppState = Settings & {
   releaseShift(serviceId: string, post: string): Promise<'ok' | Fail>;
   assignShift(serviceId: string, post: string, memberId: string | null): Promise<'ok' | Fail>;
   completeLesson(id: LessonId): void;
-  updateMember(id: string, patch: { role?: MemberRole; certs?: Cert[] }): Promise<'ok' | Fail>;
+  updateMember(id: string, patch: { role?: MemberRole; certs?: Cert[]; lessons?: LessonId[] }): Promise<'ok' | Fail>;
+  /** Admin, after teaching a lesson in person: counts it as done for these volunteers. Returns how many failed. */
+  creditLesson(lesson: LessonId, memberIds: string[]): Promise<number>;
+  assessment: Assessment;
+  setAnswer(q: QuestionId, a: Answer | null): void;
   removeMember(id: string): Promise<'ok' | Fail>;
   leaveTeam(): void;
   /** Admin only: erases the masjid and its reports from the server, then from this phone. */
@@ -251,9 +261,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const t = await api.joinTeam(d.team.code);
       if (t.ok) updateData((cur) => ({ ...cur, mosque: t.data.mosque, contacts: t.data.contacts, schedule: t.data.schedule }));
     }
-    if (d.me && !d.lessonsSynced) {
+    if (d.me) {
+      // Sends this phone's lessons and gets back the saved list, which also has any lesson the admin
+      // credited after teaching it in person.
       const r = await api.updateMember({ memberKey: d.me.key }, d.me.id, { lessons: d.lessonsDone });
-      if (r.ok) updateData((cur) => ({ ...cur, lessonsSynced: true }));
+      if (r.ok) updateData((cur) => ({ ...cur, lessonsDone: [...new Set([...cur.lessonsDone, ...r.data.lessons])], lessonsSynced: true }));
     }
     const sh = await api.listShifts(a, localYMD());
     if (sh.ok) syncReminders(updateData((cur) => ({ ...cur, shifts: sh.data })));
@@ -304,7 +316,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const daysState: DaysState = usingSample || data.days ? 'ready' : (daysFail ?? 'loading');
     const local = (d: Data) => !d.mosque; // sample masjid: everything stays on this phone
 
-    return {
+    const self: AppState = {
       ...settings,
       ready,
       rtl: isRTL(settings.language),
@@ -407,6 +419,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateData(apply);
         return 'ok';
       },
+      creditLesson: async (lesson, ids) => {
+        let failed = 0;
+        for (const id of ids) {
+          const m = (dataRef.current.members ?? members).find((x) => x.id === id);
+          if (!m || m.lessons.includes(lesson)) continue;
+          if ((await self.updateMember(id, { lessons: [...m.lessons, lesson] })) !== 'ok') failed++;
+        }
+        return failed;
+      },
+      assessment: data.assessment,
+      setAnswer: (q, a) =>
+        updateData((cur) => {
+          const answers = { ...cur.assessment.answers };
+          if (a) answers[q] = a;
+          else delete answers[q];
+          return { ...cur, assessment: { answers, updatedAt: new Date().toISOString() } };
+        }),
       removeMember: async (id) => {
         const d = dataRef.current;
         const apply = (cur: Data): Data => ({
@@ -535,6 +564,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           return { ...d, checklist: { date: today(), done: done.includes(item) ? done.filter((x) => x !== item) : [...done, item] } };
         }),
     };
+    return self;
   }, [settings, ready, data, syncState, daysFail, today_, updateData, syncNow, refreshIncidents, refreshTeam, refreshDays, syncReminders, pushMosque]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

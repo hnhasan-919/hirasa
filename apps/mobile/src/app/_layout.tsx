@@ -57,6 +57,10 @@ function RootNavigator() {
             <Stack.Screen name="contact" options={{ title: t('contacts.editTitle'), presentation: 'modal' }} />
             <Stack.Screen name="schedule-settings" options={{ title: t('schedule.settings') }} />
             <Stack.Screen name="member" options={{ title: t('people.team') }} />
+            <Stack.Screen name="readiness" options={{ title: t('readiness.title') }} />
+            <Stack.Screen name="assessment" options={{ title: t('assessment.title') }} />
+            <Stack.Screen name="grant" options={{ title: t('grant.title') }} />
+            <Stack.Screen name="teach" options={{ title: t('teach.title') }} />
           </Stack.Protected>
           <Stack.Protected guard={role === 'volunteer'}>
             <Stack.Screen name="(volunteer)" options={{ headerShown: false }} />

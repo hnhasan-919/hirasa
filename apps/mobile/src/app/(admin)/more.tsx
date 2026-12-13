@@ -62,9 +62,10 @@ export default function More() {
     <Screen>
       <LinkRow testID="more-details" icon="business-outline" label={t('more.details')} href="/setup" />
       <LinkRow testID="more-contacts" icon="call-outline" label={t('more.contacts')} href="/manage-contacts" />
-      <Card>
-        <AppText variant="small">{t('more.soon')}</AppText>
-      </Card>
+      <LinkRow testID="more-readiness" icon="speedometer-outline" label={t('more.readiness')} href="/readiness" />
+      <LinkRow testID="more-assessment" icon="clipboard-outline" label={t('more.assessment')} href="/assessment" />
+      <LinkRow testID="more-grant" icon="document-text-outline" label={t('more.grant')} href="/grant" />
+      <LinkRow testID="more-teach" icon="easel-outline" label={t('more.teach')} href="/teach" />
       {deleted ? <Note icon="checkmark-circle-outline" tone="good">{t('more.deleted')}</Note> : null}
       {usingSample ? null : <DeleteMasjid onDeleted={() => setDeleted(true)} />}
     </Screen>

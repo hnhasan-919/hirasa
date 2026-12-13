@@ -320,14 +320,17 @@
   "more": {
     "details": "Masjid details",
     "contacts": "Contacts",
-    "soon": "Readiness, grants, plans and teach mode are coming soon.",
     "delete": "Delete my masjid",
     "deleteTitle": "Delete this masjid?",
     "deleteBody": "This erases the masjid's details, contacts and every report, from the Hirasa server and from this phone. Volunteers' team code will stop working. This cannot be undone.",
     "deleteConfirm": "Yes, delete everything",
     "deleteFailed": "Nothing was deleted. Check your connection and try again.",
     "deleted": "Your masjid was deleted. You're back to the sample masjid.",
-    "deleting": "Deleting…"
+    "deleting": "Deleting…",
+    "readiness": "Readiness score",
+    "assessment": "Self-assessment",
+    "grant": "Grant draft",
+    "teach": "Teach a lesson"
   },
   "risk": {
     "off": "Off",
@@ -673,5 +676,136 @@
     "confirm": "Yes, join this team",
     "notMine": "No, that's not my masjid",
     "appLanguage": "App language"
+  },
+  "readiness": {
+    "title": "Readiness",
+    "outOf": "out of 100",
+    "help": "How ready your masjid is right now. It's a guide to what to do next, not a grade.",
+    "sampleNote": "This is the sample masjid. Set up your own masjid to see your real score.",
+    "nextSteps": "Next steps",
+    "allDone": "Everything here is in place. Keep it up, and redo the self-assessment each year.",
+    "details": "See the details",
+    "points": "{{points}} of {{max}}",
+    "items": {
+      "setup": {
+        "title": "Masjid set up",
+        "todo": "Set up your masjid's details.",
+        "action": "Set up"
+      },
+      "contacts": {
+        "title": "Police and hospital contacts",
+        "todo": "Add your local police and nearest emergency department.",
+        "action": "Add contacts"
+      },
+      "team": {
+        "title": "Volunteer team",
+        "todo": "Invite at least 4 volunteers.",
+        "action": "Invite volunteers"
+      },
+      "training": {
+        "title": "Volunteers trained",
+        "todo": "Help every volunteer finish the 3 required lessons. You can teach them in person.",
+        "action": "Teach a lesson"
+      },
+      "coverage": {
+        "title": "Posts filled this week",
+        "todo": "Fill the open posts for the coming week.",
+        "action": "Open schedule"
+      },
+      "certs": {
+        "title": "First aid and CPR",
+        "todo": "Have at least 2 volunteers with a current CPR, first aid or Stop the Bleed certificate.",
+        "action": "See people"
+      },
+      "assessment": {
+        "title": "Self-assessment",
+        "todo": "Answer the self-assessment, then work on the gaps it finds.",
+        "action": "Open self-assessment"
+      }
+    }
+  },
+  "assessment": {
+    "title": "Self-assessment",
+    "intro": "Answer honestly. There are no wrong answers. Your answers stay on this phone, and they shape your readiness score and grant draft.",
+    "about": "Hirasa's own checklist, organized around the topics in CISA's guidance for houses of worship. It isn't CISA's official assessment.",
+    "progress": "{{answered}} of {{total}} answered",
+    "answers": {
+      "yes": "Yes",
+      "partly": "Partly",
+      "no": "No",
+      "unsure": "Not sure"
+    },
+    "clear": "Clear",
+    "sections": {
+      "plan": "Plans and roles",
+      "training": "Training and drills",
+      "access": "Doors and access",
+      "outside": "Grounds, parking and lighting",
+      "cameras": "Cameras",
+      "comms": "Communication",
+      "partners": "Police and neighbors",
+      "medical": "Medical and exits",
+      "online": "Online safety"
+    },
+    "q": {
+      "planWritten": "We have a written security and emergency plan.",
+      "planReviewed": "We reviewed that plan in the last 12 months.",
+      "planLead": "One person is named as security lead, with a backup.",
+      "trainVolunteers": "Every volunteer has finished the required lessons.",
+      "trainDrill": "We practiced an emergency (evacuation, lockdown or medical) in the last 12 months.",
+      "trainMedical": "Someone trained in first aid or CPR is at every prayer.",
+      "accessDoors": "We know which doors are open for each prayer, and who watches them.",
+      "accessLock": "Doors not in use stay locked, and they can be locked quickly from inside.",
+      "accessKeys": "We know who has keys or door codes, and we collect them when people leave.",
+      "outsideLighting": "Entrances, parking and walkways are well lit at night.",
+      "outsideViews": "Bushes, bins and parked cars don't block the view of entrances.",
+      "outsideFireLane": "Fire lanes and emergency access are kept clear.",
+      "camerasCover": "Cameras cover the main entrances and parking.",
+      "camerasKeep": "Recordings are kept for at least 30 days, and someone knows how to export them.",
+      "commsAlert": "We have a quick way to alert everyone inside, like a PA or a signal word.",
+      "commsContacts": "Emergency and community contacts are written down and easy to find.",
+      "commsReporting": "Every volunteer knows how to report something suspicious.",
+      "partnersPolice": "We met our local police or their community liaison in the last year.",
+      "partnersNeighbors": "We share concerns with neighbors or nearby houses of worship.",
+      "partnersFire": "Our local fire department has walked through the building.",
+      "medicalKits": "We have first aid and bleeding control kits, and people know where they are.",
+      "medicalAed": "We have an AED (defibrillator), and it's checked regularly.",
+      "medicalExits": "Exit signs work, and exits are never blocked.",
+      "onlineAccounts": "Our website, email and social accounts use strong passwords and two-step sign-in.",
+      "onlineThreats": "We save and report online threats instead of deleting them."
+    }
+  },
+  "grant": {
+    "title": "Grant draft",
+    "intro": "A starting draft for FEMA's Nonprofit Security Grant Program (NSGP), which many masjids use for cameras, lighting, locks and training. It's built from what you've entered in Hirasa.",
+    "english": "The draft is in English, because grant applications are submitted in English.",
+    "fillIn": "Anything Hirasa doesn't know is marked [Fill in: …]. Hirasa never guesses facts or costs.",
+    "check": "Check the current NSGP notice and your state's deadlines. Many states also ask for a vulnerability assessment by a professional.",
+    "share": "Share or copy the draft",
+    "assessFirst": "Answer the self-assessment first. It fills in your gaps and suggested projects.",
+    "openAssessment": "Open self-assessment",
+    "sample": "This is the sample masjid. Set up your own masjid before drafting a grant."
+  },
+  "teach": {
+    "title": "Teach a lesson",
+    "intro": "Lead a lesson in person: show each part on your phone, ask the quiz questions out loud, then mark who was there. The lesson counts as done for them.",
+    "pick": "Choose a lesson",
+    "start": "Start",
+    "next": "Next",
+    "back": "Back",
+    "showAnswer": "Show the answer",
+    "question": "Question {{n}} of {{total}}",
+    "practiceNote": "Ask everyone to open Help now in practice mode on their own phones and try it. Practice mode never dials.",
+    "who": "Who was here?",
+    "whoHelp": "The lesson will count as done for everyone you choose.",
+    "noVolunteers": "No volunteers have joined yet. Share your invite first.",
+    "alreadyDone": "already done",
+    "creditNone": "Choose who was here",
+    "saving": "Saving…",
+    "failed": "Some couldn't be saved. Check your connection and try again.",
+    "finish": "Finish",
+    "another": "Teach another lesson",
+    "credit": "Count it as done ({{count}} chosen)",
+    "done": "Done. The lesson now counts for everyone you chose ({{count}})."
   }
 }
