@@ -5,3 +5,4 @@ export * from './demo';
 export * from './i18n';
 export * from './schedule';
 export * from './people';
+export * from './onboarding';

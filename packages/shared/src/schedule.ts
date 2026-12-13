@@ -73,6 +73,10 @@ export const ScheduleSettingsSchema = z.object({
   events: z.array(CustomEventSchema).max(100).default([]),
   /** Many masjids hold Jumu'ah at a fixed time. Empty = use the Dhuhr time. */
   jumuahTime: HHMM.optional(),
+  /** The masjid's own congregation (iqamah) times, when they're fixed. Empty = use the calculated times. */
+  iqamah: z
+    .object({ fajr: HHMM.optional(), dhuhr: HHMM.optional(), asr: HHMM.optional(), maghrib: HHMM.optional(), isha: HHMM.optional() })
+    .default({}),
   /** Eid prayer time isn't in the prayer-time data, so the admin sets it. */
   eidTime: HHMM.default('08:00'),
   /** The short note volunteers see on Today. */
@@ -133,7 +137,8 @@ export function buildServices(days: DayTimings[], settings: ScheduleSettings): S
   };
 
   days.forEach((day, i) => {
-    const { date, timings: tm } = day;
+    const { date } = day;
+    const tm = { ...day.timings, ...settings.iqamah };
     const friday = new Date(`${date}T12:00:00Z`).getUTCDay() === 5;
     const inRamadan = day.hijriMonth === RAMADAN;
 

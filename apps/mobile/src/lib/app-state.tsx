@@ -102,6 +102,10 @@ type AppState = Settings & {
   addIncident(i: Omit<Incident, 'id' | 'createdAt' | 'mosqueId' | 'status' | 'source'> & Partial<Pick<Incident, 'source'>>): LocalIncident;
   saveSetup(m: MosqueInput): Promise<SetupResult>;
   saveContact(c: Contact): Promise<void>;
+  /** Adds several contacts at once (setup), sending them to the server in one go. */
+  addContacts(list: Contact[]): Promise<'yes' | Fail>;
+  /** The admin key, for setup calls that only the admin may make. */
+  adminKey: string | null;
   removeContact(id: string): Promise<void>;
   /** Joins with the team code and the volunteer's first name. */
   joinTeam(code: string, name: string): Promise<'ok' | Fail>;
@@ -457,6 +461,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         });
         if (d.team?.adminKey) await pushMosque(d);
       },
+      addContacts: async (list) => {
+        const d = updateData((cur) => ({ ...cur, contacts: [...(cur.contacts ?? []), ...list] }));
+        return d.team?.adminKey ? pushMosque(d) : 'notSetUp';
+      },
+      adminKey: data.team?.adminKey ?? null,
       removeContact: async (id) => {
         const d = updateData((cur) => ({ ...cur, contacts: (cur.contacts ?? []).filter((x) => x.id !== id) }));
         if (d.team?.adminKey) await pushMosque(d);

@@ -10,7 +10,7 @@ export const INCIDENT_TYPES = IncidentTypeSchema.options;
 export const ThreatChannelSchema = z.enum(['call', 'letter', 'email', 'online', 'inPerson']);
 export type ThreatChannel = z.infer<typeof ThreatChannelSchema>;
 
-export const ContactKindSchema = z.enum(['police', 'fbi', 'cair', 'cisa', 'hospital']);
+export const ContactKindSchema = z.enum(['police', 'fbi', 'cair', 'cisa', 'hospital', 'fire', 'other']);
 export type ContactKind = z.infer<typeof ContactKindSchema>;
 
 export const ContactSchema = z.object({
@@ -21,6 +21,9 @@ export const ContactSchema = z.object({
   phone: z.string().optional(),
   url: z.string().url().optional(),
   email: z.string().email().optional(),
+  address: z.string().trim().max(200).optional(),
+  /** The web page a suggested contact was found on, so the admin can check it. */
+  source: z.string().url().max(500).optional(),
   verifiedBy: z.string().optional(),
   verifiedAt: z.string().optional(), // ISO date
   sample: z.boolean().default(false),
@@ -39,6 +42,8 @@ export const MosqueSchema = z.object({
   typicalHeadcount: z.number().int().nonnegative().max(100000),
   /** Shown on "Checked by …" when the admin confirms a contact. */
   adminName: z.string().trim().max(80).optional(),
+  /** The masjid's website. Prayer times are read from it during setup. */
+  website: z.string().url().max(300).optional(),
   sample: z.boolean().default(false),
 });
 export type Mosque = z.infer<typeof MosqueSchema>;

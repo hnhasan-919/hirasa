@@ -1,16 +1,59 @@
-import * as Location from 'expo-location';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { MosqueInputSchema, spacing } from '@hirasa/shared';
+import { colors, MosqueInputSchema, spacing } from '@hirasa/shared';
+import { ContactsStep, InviteStep, PrayerStep } from '@/components/onboarding';
 import { SyncNote } from '@/components/sync-note';
 import { TeamCodeCard } from '@/components/team-code';
 import { AppText, Button, Chip, Chips, Field, Note, Row, Screen } from '@/components/ui';
 import { useApp, type SyncState } from '@/lib/app-state';
 
-/** Admin onboarding: the masjid's real details, used in the 911 call script and for prayer times. */
+const STEPS = ['details', 'prayer', 'contacts', 'invite'] as const;
+type Step = (typeof STEPS)[number];
+
+/**
+ * Admin onboarding, in four steps: masjid details, prayer times, emergency contacts, invite volunteers.
+ * Opened with ?step=… (from Settings) it shows just that one step and goes back when done.
+ */
 export default function Setup() {
+  const { t } = useTranslation();
+  const app = useApp();
+  const params = useLocalSearchParams<{ step?: string }>();
+  const single = STEPS.includes(params.step as Step) ? (params.step as Step) : null;
+  // First-time setup walks through every step; editing an existing masjid just saves the details.
+  const [firstTime] = useState(app.usingSample);
+  const [step, setStep] = useState<Step>(single ?? 'details');
+  const finish = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const next = () => {
+    if (single) return finish();
+    const i = STEPS.indexOf(step);
+    if (i === STEPS.length - 1) return router.replace('/home');
+    setStep(STEPS[i + 1]);
+  };
+
+  return (
+    <Screen>
+      {firstTime && !single ? (
+        <View style={{ gap: spacing.xs }}>
+          <AppText variant="label" testID="setup-step">{t('onboarding.step', { n: STEPS.indexOf(step) + 1 })}</AppText>
+          <Row style={{ gap: spacing.xs }}>
+            {STEPS.map((s, i) => (
+              <View key={s} style={{ flex: 1, height: 3, backgroundColor: i <= STEPS.indexOf(step) ? colors.text : colors.border }} />
+            ))}
+          </Row>
+        </View>
+      ) : null}
+      {step === 'details' ? <DetailsStep onboarding={firstTime && !single} onNext={next} onDone={finish} /> : null}
+      {step === 'prayer' ? <PrayerStep onDone={next} /> : null}
+      {step === 'contacts' ? <ContactsStep onDone={next} /> : null}
+      {step === 'invite' ? <InviteStep onDone={next} /> : null}
+    </Screen>
+  );
+}
+
+/** Step 1: the masjid's details, used in the 911 call script. */
+function DetailsStep({ onboarding, onNext, onDone }: { onboarding: boolean; onNext: () => void; onDone: () => void }) {
   const { t } = useTranslation();
   const app = useApp();
   // Start empty when the sample masjid is showing — never pre-fill a real form with fictional data.
@@ -22,10 +65,6 @@ export default function Setup() {
   const [newEntrance, setNewEntrance] = useState('');
   const [headcount, setHeadcount] = useState(String(start?.typicalHeadcount ?? ''));
   const [adminName, setAdminName] = useState(start?.adminName ?? '');
-  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(
-    start?.latitude != null && start?.longitude != null ? { latitude: start.latitude, longitude: start.longitude } : null,
-  );
-  const [locNote, setLocNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<SyncState | null>(null);
@@ -34,19 +73,6 @@ export default function Setup() {
     const e = newEntrance.trim();
     if (e && !entrances.includes(e)) setEntrances([...entrances, e]);
     setNewEntrance('');
-  };
-
-  const useLocation = async () => {
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return setLocNote(t('setup.locationDenied'));
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      // About 10 metres of precision is plenty for prayer times.
-      setCoords({ latitude: Math.round(pos.coords.latitude * 1e4) / 1e4, longitude: Math.round(pos.coords.longitude * 1e4) / 1e4 });
-      setLocNote(t('setup.locationSet'));
-    } catch {
-      setLocNote(t('setup.locationDenied'));
-    }
   };
 
   const save = async () => {
@@ -59,7 +85,10 @@ export default function Setup() {
       entrances: allEntrances,
       typicalHeadcount: Number.parseInt(headcount, 10) || 0,
       adminName: adminName.trim() || undefined,
-      ...(coords ?? {}),
+      // Kept from the prayer-times step.
+      website: start?.website,
+      latitude: start?.latitude,
+      longitude: start?.longitude,
     });
     if (!parsed.success) return setError(t('setup.missing'));
     setError(null);
@@ -72,7 +101,7 @@ export default function Setup() {
   };
 
   return (
-    <Screen>
+    <View style={{ gap: spacing.md }}>
       <AppText variant="muted">{t('setup.intro')}</AppText>
       <Field testID="setup-name" label={t('setup.name')} value={name} onChangeText={setName} placeholder={t('setup.namePlaceholder')} />
       <Field testID="setup-address" label={t('setup.address')} help={t('setup.addressHelp')} value={address} onChangeText={setAddress} autoComplete="street-address" />
@@ -97,12 +126,6 @@ export default function Setup() {
       <Field label={t('setup.headcount')} value={headcount} onChangeText={(v) => setHeadcount(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" />
       <Field label={`${t('setup.adminName')} (${t('common.optional')})`} help={t('setup.adminNameHelp')} value={adminName} onChangeText={setAdminName} autoComplete="name" />
 
-      <View style={{ gap: spacing.sm }}>
-        <AppText variant="label">{t('setup.location')}</AppText>
-        <AppText variant="small">{t('setup.locationHelp')}</AppText>
-        <Button kind="quiet" icon="location-outline" label={t('setup.useLocation')} onPress={useLocation} />
-        {locNote ? <Note icon={coords ? 'checkmark-circle-outline' : 'information-circle-outline'} tone={coords ? 'good' : 'muted'}>{locNote}</Note> : null}
-      </View>
 
       {error ? <Note icon="alert-circle-outline" tone="warn">{error}</Note> : null}
       <Button testID="setup-save" icon="checkmark" label={saving ? t('common.saving') : t('common.save')} onPress={save} />
@@ -111,10 +134,16 @@ export default function Setup() {
         <View style={{ gap: spacing.md }}>
           <Note icon="checkmark-circle-outline" tone="good">{t('setup.saved')}</Note>
           <SyncNote state={result} />
-          <TeamCodeCard />
-          <Button kind="quiet" label={t('common.done')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          {onboarding ? (
+            <Button testID="setup-next" icon="arrow-forward" label={t('onboarding.nextPrayer')} onPress={onNext} />
+          ) : (
+            <>
+              <TeamCodeCard />
+              <Button kind="quiet" label={t('common.done')} onPress={onDone} />
+            </>
+          )}
         </View>
       ) : null}
-    </Screen>
+    </View>
   );
 }

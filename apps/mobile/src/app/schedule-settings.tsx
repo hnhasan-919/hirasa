@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -65,6 +66,9 @@ export default function ScheduleSettingsScreen() {
 
   return (
     <Screen>
+      {!usingSample ? (
+        <Button kind="quiet" icon="time-outline" label={t('onboarding.prayerTitle')} testID="settings-prayer-times" onPress={() => router.push({ pathname: '/setup', params: { step: 'prayer' } })} />
+      ) : null}
       <Card>
         <AppText variant="heading">{t('scheduleSettings.posts')}</AppText>
         <AppText variant="small">{t('scheduleSettings.postsHelp')}</AppText>

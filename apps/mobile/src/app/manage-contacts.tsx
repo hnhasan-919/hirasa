@@ -12,6 +12,7 @@ export default function ManageContacts() {
       <AppText variant="muted">{t('contacts.intro')}</AppText>
       <SyncNote />
       <Button icon="add" label={t('contacts.add')} testID="add-contact" onPress={() => router.push('/contact')} />
+      <Button kind="quiet" icon="search-outline" label={t('onboarding.findContacts')} testID="find-contacts" onPress={() => router.push({ pathname: '/setup', params: { step: 'contacts' } })} />
       <ContactsList editable />
     </Screen>
   );

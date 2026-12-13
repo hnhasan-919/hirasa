@@ -1,5 +1,9 @@
 import {
+  ContactDetailsSchema,
   ContactSchema,
+  SuggestionSchema,
+  WebsiteTimesSchema,
+  type Suggestion,
   DayTimingsSchema,
   IncidentSchema,
   MemberSchema,
@@ -35,7 +39,7 @@ export type Result<T> = { ok: true; data: T } | { ok: false; reason: Fail };
 
 export type Auth = { teamCode?: string; adminKey?: string; memberKey?: string };
 
-async function call<T>(path: string, init: { method?: string; body?: unknown; auth?: Auth }, parse: (j: unknown) => T): Promise<Result<T>> {
+async function call<T>(path: string, init: { method?: string; body?: unknown; auth?: Auth; timeoutMs?: number }, parse: (j: unknown) => T): Promise<Result<T>> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (init.body !== undefined) headers['content-type'] = 'application/json';
   if (init.auth?.adminKey) headers['x-admin-key'] = init.auth.adminKey;
@@ -44,7 +48,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; au
   let res: Response;
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);
+    const timer = setTimeout(() => ctrl.abort(), init.timeoutMs ?? 12000);
     res = await fetch(`${API_URL}${path}`, { method: init.method ?? 'GET', headers, body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: ctrl.signal });
     clearTimeout(timer);
   } catch {
@@ -66,6 +70,15 @@ const TeamResponse = z.object({ mosque: MosqueSchema, contacts: z.array(ContactS
 const ok = () => true as const;
 
 export const api = {
+  /** Setup: read prayer times from the masjid's website (admin only). */
+  websiteTimes: (auth: Auth, url: string) =>
+    call('/api/onboarding/prayer-times', { method: 'POST', auth, body: { url }, timeoutMs: 40000 }, (j) => WebsiteTimesSchema.parse(j)),
+  /** Setup: nearby police, hospital, CAIR, fire and FBI (admin only). */
+  suggestContacts: (auth: Auth) =>
+    call('/api/onboarding/suggestions', { method: 'POST', auth, body: {}, timeoutMs: 60000 }, (j) => z.object({ suggestions: z.array(SuggestionSchema) }).parse(j).suggestions),
+  /** Setup: phone, address and website for the suggestions the admin confirmed. */
+  contactDetails: (auth: Auth, items: Suggestion[]) =>
+    call('/api/onboarding/contact-details', { method: 'POST', auth, body: { items }, timeoutMs: 60000 }, (j) => z.object({ details: z.array(ContactDetailsSchema) }).parse(j).details),
   registerMosque: (mosque: MosqueInput, contacts: Contact[]) =>
     call('/api/mosques', { method: 'POST', body: { mosque, contacts } }, (j) =>
       z.object({ mosque: MosqueSchema, teamCode: z.string(), adminKey: z.string() }).parse(j),
