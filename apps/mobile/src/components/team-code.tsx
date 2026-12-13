@@ -31,7 +31,15 @@ export function TeamCodeCard() {
     <Card>
       <AppText variant="label">{t('setup.teamCodeTitle')}</AppText>
       <View style={{ paddingVertical: spacing.sm }}>
-        <AppText testID="team-code" align="center" selectable style={{ fontSize: fontSize.title + 4, letterSpacing: 4, writingDirection: 'ltr' }}>
+        {/* The code is bigger than body text, so it needs its own line height or its top gets cut off. It shrinks to fit narrow phones. */}
+        <AppText
+          testID="team-code"
+          align="center"
+          selectable
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={{ fontSize: fontSize.title + 4, lineHeight: Math.round((fontSize.title + 4) * 1.35), letterSpacing: 4, writingDirection: 'ltr' }}>
           {team.code}
         </AppText>
       </View>
