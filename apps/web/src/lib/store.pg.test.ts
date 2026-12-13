@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { DEMO_CONTACTS, DEMO_MOSQUE, newId } from '@hirasa/shared';
+import { DEMO_CONTACTS, DEMO_MOSQUE, newId, ScheduleSettingsSchema } from '@hirasa/shared';
 import { expect, it } from 'vitest';
 import { postgresStore } from './store';
 
@@ -31,7 +31,29 @@ it('Postgres store: create, find, report, dedupe, resolve', async () => {
   await store.updateMosque('m-test', { ...mosque, name: 'Renamed' }, []);
   expect((await store.findByTeamCode('team-hash'))?.mosque.name).toBe('Renamed');
 
+  // Phase 3: schedule, members, shifts
+  await store.updateSchedule('m-test', ScheduleSettingsSchema.parse({ posts: ['Front', 'Lot'], briefing: 'Hi' }));
+  expect((await store.findByAdminKey('admin-hash'))?.schedule).toMatchObject({ posts: ['Front', 'Lot'], briefing: 'Hi' });
+  const member = { id: 'mem-1', name: 'Test', role: 'volunteer' as const, lessons: [], certs: [], joinedAt: new Date().toISOString(), sample: false };
+  await store.createMember('m-test', member, 'member-hash');
+  expect(await store.findMemberByKey('member-hash')).toMatchObject({ mosqueId: 'm-test', member: { name: 'Test' }, schedule: { posts: ['Front', 'Lot'] } });
+  expect(await store.updateMember('other', 'mem-1', { role: 'lead' })).toBeNull();
+  expect(await store.updateMember('m-test', 'mem-1', { lessons: ['greeting'], certs: [{ kind: 'cpr', expires: '2027-01-01' }] })).toMatchObject({ role: 'volunteer', lessons: ['greeting'], certs: [{ kind: 'cpr' }] });
+  expect(await store.claimShift('m-test', '2027-02-12:jumuah', 'Front', 'mem-1')).toBe('ok');
+  expect(await store.claimShift('m-test', '2027-02-12:jumuah', 'Lot', 'mem-1')).toBe('busy');
+  await store.createMember('m-test', { ...member, id: 'mem-2', name: 'Two' }, 'member-hash-2');
+  expect(await store.claimShift('m-test', '2027-02-12:jumuah', 'Front', 'mem-2')).toBe('taken');
+  expect(await store.assignShift('m-test', '2027-02-12:jumuah', 'Lot', 'mem-2')).toBe('ok');
+  expect(await store.listShifts('m-test', '2027-02-01')).toEqual([
+    { serviceId: '2027-02-12:jumuah', post: 'Front', memberId: 'mem-1', memberName: 'Test' },
+    { serviceId: '2027-02-12:jumuah', post: 'Lot', memberId: 'mem-2', memberName: 'Two' },
+  ]);
+  expect(await store.releaseShift('m-test', '2027-02-12:jumuah', 'Front', 'mem-2')).toBe(false);
+  expect(await store.deleteMember('m-test', 'mem-2')).toBe(true);
+  expect(await store.listShifts('m-test', '2027-02-01')).toHaveLength(1);
+
   await store.deleteMosque('m-test');
+  expect(await store.findMemberByKey('member-hash')).toBeNull();
   expect(await store.findByTeamCode('team-hash')).toBeNull();
   expect(await store.listIncidents('m-test')).toHaveLength(0);
   await db.close();

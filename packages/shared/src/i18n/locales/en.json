@@ -147,7 +147,8 @@
     "server": "The server had a problem. Saved on this phone — we'll try again.",
     "practiceLocal": "Practice record — saved on this phone only.",
     "sampleLocal": "Sample masjid — saved on this phone only.",
-    "unsent": "Waiting to send: {{count}}"
+    "unsent": "Waiting to send: {{count}}",
+    "conflict": "Someone else just took this. Refresh and pick another."
   },
   "setup": {
     "title": "Set up your masjid",
@@ -232,7 +233,20 @@
       "phone": "Check your phone is charged.",
       "help": "Know where the Help now button is."
     },
-    "checklistDone": "All set. Thank you for keeping watch."
+    "checklistDone": "All set. Thank you for keeping watch.",
+    "nameLabel": "Your first name",
+    "nameHelp": "Only your first name is shared, and only with your masjid's team.",
+    "namePlaceholder": "First name",
+    "badName": "Please add your first name.",
+    "addName": "Add your name to take shifts",
+    "yourShift": "Your next shift",
+    "noShift": "You don't have a shift yet.",
+    "openShifts": "Open posts",
+    "noOpen": "Every post is filled this week. Thank you!",
+    "seeAll": "See the full schedule",
+    "partners": "With {{names}}",
+    "alone": "No partner yet",
+    "briefing": "From your admin"
   },
   "report": {
     "title": "Report something",
@@ -270,7 +284,34 @@
     "at": "At {{place}}"
   },
   "people": {
-    "invite": "Invite volunteers"
+    "invite": "Invite volunteers",
+    "team": "Your team",
+    "count": "Volunteers: {{count}}",
+    "none": "No volunteers yet. Share the team code so they can join.",
+    "lessons": "Lessons {{done}} of {{total}}",
+    "ready": "Ready for shifts",
+    "notReady": "Lessons not finished",
+    "role": "Role",
+    "roles": {
+      "volunteer": "Volunteer",
+      "lead": "Team lead"
+    },
+    "certs": "Certifications",
+    "certsHelp": "Add the date each one expires. Leave empty if they don't have it.",
+    "certNames": {
+      "cpr": "CPR",
+      "stopTheBleed": "Stop the Bleed",
+      "firstAid": "First aid"
+    },
+    "expires": "Expires {{date}}",
+    "expired": "Expired {{date}}",
+    "expiring": "Expires soon: {{date}}",
+    "datePlaceholder": "YYYY-MM-DD",
+    "badDate": "Use a date like 2027-06-30.",
+    "remove": "Remove from team",
+    "removeConfirm": "Remove {{name}}? Their shifts will open up again.",
+    "removeYes": "Yes, remove",
+    "sampleNote": "These are sample volunteers."
   },
   "more": {
     "details": "Masjid details",
@@ -283,5 +324,255 @@
     "deleteFailed": "Nothing was deleted. Check your connection and try again.",
     "deleted": "Your masjid was deleted. You're back to the sample masjid.",
     "deleting": "Deleting…"
+  },
+  "risk": {
+    "off": "Off",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "kinds": {
+    "fajr": "Fajr",
+    "dhuhr": "Dhuhr",
+    "asr": "Asr",
+    "maghrib": "Maghrib",
+    "isha": "Isha",
+    "jumuah": "Jumu'ah",
+    "iftar": "Iftar and Maghrib",
+    "tarawih": "Tarawih",
+    "qadr": "Laylat al-Qadr night",
+    "eidFitr": "Eid al-Fitr prayer",
+    "eidAdha": "Eid al-Adha prayer",
+    "custom": "Event"
+  },
+  "schedule": {
+    "next7": "Next 7 days",
+    "coverage": "{{filled}} of {{required}} posts filled",
+    "allFilled": "All posts filled",
+    "weekCoverage": "This week: {{filled}} of {{required}} posts filled",
+    "settings": "Schedule settings",
+    "loading": "Getting prayer times…",
+    "offline": "Couldn't get prayer times. Check your connection and try again.",
+    "sample": "Sample week, set in the last ten nights of Ramadan.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "night": "Night {{night}}",
+    "open": "Open",
+    "you": "You",
+    "claim": "Take this post",
+    "release": "Give up this post",
+    "assign": "Assign",
+    "assignTo": "Who should stand here?",
+    "unassign": "Clear",
+    "noVolunteers": "No volunteers yet. Share your team code from the People tab.",
+    "riskForThis": "Risk for this service",
+    "riskHelp": "Higher risk needs more posts: low 1, medium 2, high 4.",
+    "posts": "Posts",
+    "claimed": "This post is yours. If your phone allows it, we'll remind you 2 hours before.",
+    "released": "You gave up this post.",
+    "needsSignal": "Taking or giving up a post needs a connection.",
+    "lessonsFirst": "Finish the 3 required lessons in Learn before your first shift.",
+    "joinFirst": "Join your masjid's team on Today to take shifts.",
+    "nameFirst": "Add your first name on Today to take shifts.",
+    "notFound": "This service isn't on the schedule anymore.",
+    "reminderTitle": "Your shift starts in 2 hours",
+    "reminderBody": "{{service}} · {{post}}"
+  },
+  "scheduleSettings": {
+    "posts": "Posts",
+    "postsHelp": "Places where a volunteer stands. Posts at the top of the list are filled first.",
+    "addPost": "Add a post",
+    "postPlaceholder": "e.g. Back gate",
+    "method": "Prayer time calculation",
+    "methodHelp": "Choose the method your masjid follows.",
+    "risks": "Risk for each service",
+    "risksHelp": "Choose Off to leave a service off the schedule.",
+    "jumuahTime": "Jumu'ah time",
+    "jumuahHelp": "24-hour time, like 13:30. Leave empty to use the Dhuhr time.",
+    "eidTime": "Eid prayer time",
+    "eidHelp": "24-hour time, like 08:00.",
+    "badTime": "Use 24-hour time, like 13:30.",
+    "briefing": "Note for volunteers",
+    "briefingHelp": "Shown on every volunteer's Today screen.",
+    "briefingPlaceholder": "e.g. Use the north door tonight. Radios are in the office.",
+    "events": "Other events",
+    "eventsHelp": "Classes, weddings, janazah and anything else that needs volunteers.",
+    "addEvent": "Add event",
+    "eventTitle": "Event name",
+    "eventDate": "Date, like 2027-03-05",
+    "eventTime": "Time, like 19:30",
+    "badEvent": "Add a name, a date like 2027-03-05 and a time like 19:30.",
+    "saved": "Saved."
+  },
+  "learn": {
+    "required": "Required before your first shift",
+    "progress": "{{done}} of {{total}} required lessons done",
+    "ready": "You're ready to take shifts.",
+    "minutes": "{{count}} min",
+    "done": "Done",
+    "start": "Start",
+    "review": "Review",
+    "next": "Next",
+    "quiz": "Quick quiz",
+    "question": "Question {{n}} of {{total}}",
+    "correct": "That's right.",
+    "wrong": "Not quite.",
+    "finished": "Lesson complete. Well done.",
+    "backToLessons": "Back to lessons",
+    "practiceTitle": "Practice run",
+    "practiceHelp": "This never dials and never alerts anyone. Choose what's happening:",
+    "practiceResult": "Practice only. Nothing was dialed. In a real emergency your phone's dialer would open now with 911, and you would read this:",
+    "practiceDone": "Practice run done."
+  },
+  "lessons": {
+    "greeting": {
+      "title": "Greeting and noticing",
+      "summary": "Welcome everyone warmly, and notice behavior that seems out of place.",
+      "sections": [
+        {
+          "title": "Every guest is welcome",
+          "body": "Your first job at the door is hospitality. A warm salaam helps everyone feel at home. It's also good security: people who feel seen are less likely to cause harm, and a friendly hello gives you a calm moment to notice how someone is doing."
+        },
+        {
+          "title": "Notice behavior, not appearance",
+          "body": "Pay attention to what people do, never to how they look, what they wear, or which faith or background they seem to have. Things worth noticing: unusual questions about security, schedules or exits; testing locked doors; filming the entrances for a long time; leaving a bag and walking away; angry or threatening words. One thing on its own usually means nothing."
+        },
+        {
+          "title": "Say hello: the Power of Hello",
+          "body": "CISA, the US agency that helps protect houses of worship, teaches four steps. Observe what's happening. Start with a hello: \"Assalamu alaikum, welcome! Is this your first time here? Can I help you find anything?\" Navigate the risk: most people are simply visiting, and a kind welcome is all they need. Get help if something still feels wrong."
+        },
+        {
+          "title": "If something still feels wrong",
+          "body": "Stay friendly and calm. Keep a comfortable distance. Don't argue, block anyone's way, touch them or search their things. Tell your team lead and send a report. If anyone is in danger, use Help now right away."
+        }
+      ],
+      "quiz": [
+        {
+          "q": "A visitor you've never seen arrives for Jumu'ah. What do you do first?",
+          "options": [
+            "Ask to see their ID",
+            "Greet them warmly and offer to help",
+            "Quietly follow them inside"
+          ],
+          "why": "Hospitality comes first. A warm hello welcomes guests and gives you a calm chance to notice how they're doing."
+        },
+        {
+          "q": "Which of these is worth noticing?",
+          "options": [
+            "Someone dressed differently from most people",
+            "Someone speaking a language you don't know",
+            "Someone who leaves a bag by the door and walks away"
+          ],
+          "why": "Notice behavior, never appearance, clothing or language. An unattended bag is a behavior worth reporting."
+        },
+        {
+          "q": "You said hello, but something still feels wrong. What next?",
+          "options": [
+            "Stay calm, keep your distance, and tell your team lead",
+            "Ask them to leave right away",
+            "Look inside their bag"
+          ],
+          "why": "Volunteers don't confront or search anyone. Stay calm, keep your distance and get help from your team."
+        }
+      ]
+    },
+    "reporting": {
+      "title": "What to report and how",
+      "summary": "Describe what happened, send it in a few taps, and know when to call 911 instead.",
+      "sections": [
+        {
+          "title": "When to report",
+          "body": "Report anything that seems out of place, even if it turns out to be nothing: an unattended bag, a car idling in the fire lane, someone testing doors, a threatening call, letter, email or online post, or someone harassing worshippers. Small reports help your admin see patterns over time."
+        },
+        {
+          "title": "Describe what happened, not who someone is",
+          "body": "Write what you saw and heard: what someone did, when, where, and any vehicle and plate. For example: \"Someone asked twice which door the imam uses, filmed the side entrance for five minutes, then left in a gray car.\" Never include race, religion, ethnicity or guesses about someone's background."
+        },
+        {
+          "title": "Sending a report",
+          "body": "Open Report, choose what you noticed, pick where it happened, add a few details and tap Send. It's saved on your phone first, and goes to your admin as soon as there's a connection."
+        },
+        {
+          "title": "When not to wait",
+          "body": "If anyone is in danger right now, don't fill in a form. Use Help now to call 911 first. You can report afterwards."
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Which report is most helpful?",
+          "options": [
+            "Someone tried the locked side door three times, then left in a gray car.",
+            "A suspicious-looking man was outside.",
+            "Someone who looked foreign was in the parking lot."
+          ],
+          "why": "Good reports describe actions, places and vehicles. Looks and guesses about background aren't useful, and they can be unfair."
+        },
+        {
+          "q": "A bag has been left by the side door and no one claims it. What do you do?",
+          "options": [
+            "Open it to see what's inside",
+            "Don't touch it. Keep people back, tell your team lead and report it.",
+            "Carry it to the office"
+          ],
+          "why": "Never touch or move an unattended item. Keep people away and get help. If it looks dangerous, call 911."
+        },
+        {
+          "q": "Someone is threatening people with a weapon right now. What do you do?",
+          "options": [
+            "Fill in a report first",
+            "Wait for the admin to decide",
+            "Use Help now to call 911"
+          ],
+          "why": "When someone is in danger, call 911 first. Reports can wait."
+        }
+      ]
+    },
+    "helpNow": {
+      "title": "How Help now works",
+      "summary": "What the red button does, plus a practice run that never dials.",
+      "sections": [
+        {
+          "title": "One red button",
+          "body": "Help now is always at the bottom of your screen. Choose what's happening, and your phone's own dialer opens with 911. You press call. Hirasa never calls for you, and it doesn't replace calling 911. It helps you call faster."
+        },
+        {
+          "title": "What to say",
+          "body": "When the dialer opens, Hirasa shows a short script with the masjid's address, the entrance and how many people are inside. Read it to the dispatcher, answer their questions and stay on the line."
+        },
+        {
+          "title": "Practice mode",
+          "body": "In practice mode nothing dials, and no one outside the masjid is contacted. That's how your team trains. Try it below: this practice run never dials."
+        }
+      ],
+      "quiz": [
+        {
+          "q": "What happens when you choose what's happening in Help now?",
+          "options": [
+            "Hirasa calls 911 for you",
+            "A text message goes to the police",
+            "Your phone's dialer opens with 911, and you press call"
+          ],
+          "why": "Hirasa opens your phone's own dialer. You stay in control of the call."
+        },
+        {
+          "q": "Does Hirasa replace calling 911?",
+          "options": [
+            "No. It helps you call 911 faster.",
+            "Yes. It alerts 911 for you.",
+            "Only during Jumu'ah"
+          ],
+          "why": "Hirasa helps you call 911 faster. It does not replace calling 911."
+        },
+        {
+          "q": "What happens in practice mode?",
+          "options": [
+            "911 is dialed quietly in the background",
+            "Nothing dials, and no one outside the masjid is contacted",
+            "Only the police are told"
+          ],
+          "why": "Practice mode is safe for training. Nothing dials and no outside alerts are sent."
+        }
+      ]
+    }
   }
 }

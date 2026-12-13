@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, minTap, spacing, TeamCodeSchema } from '@hirasa/shared';
+import { colors, coverage, MemberNameSchema, minTap, spacing, TeamCodeSchema } from '@hirasa/shared';
 import { AppText, Button, Card, Chip, Chips, Field, Note, Row, Rule, Screen } from '@/components/ui';
 import { api, type Fail } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { nextPrayer, PRAYERS } from '@/lib/prayer';
+import { clock, dayLabel, isOver, myShifts, serviceTitle } from '@/lib/team';
 import { loadJSON, saveJSON } from '@/lib/storage';
 
 const CHECKS = ['doors', 'kit', 'phone', 'help'] as const;
@@ -17,13 +19,18 @@ function JoinTeam() {
   const { t } = useTranslation();
   const { joinTeam } = useApp();
   const [code, setCode] = useState('');
+  const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const join = async () => {
     const parsed = TeamCodeSchema.safeParse(code);
-    if (!parsed.success) return setError(t('today.badCode'));
+    const n = MemberNameSchema.safeParse(name);
+    setError(parsed.success ? null : t('today.badCode'));
+    setNameError(n.success ? null : t('today.badName'));
+    if (!parsed.success || !n.success) return;
     setBusy(true);
-    const r = await joinTeam(parsed.data);
+    const r = await joinTeam(parsed.data, n.data);
     setBusy(false);
     setError(r === 'ok' ? null : t(`sync.${r satisfies Fail}`));
   };
@@ -41,6 +48,7 @@ function JoinTeam() {
         error={error}
         style={{ letterSpacing: 2, writingDirection: 'ltr' }}
       />
+      <Field testID="join-name" label={t('today.nameLabel')} help={t('today.nameHelp')} value={name} onChangeText={setName} placeholder={t('today.namePlaceholder')} autoComplete="given-name" error={nameError} maxLength={40} />
       <Button testID="join-button" icon="people-outline" label={busy ? t('common.saving') : t('today.join')} onPress={join} />
     </Card>
   );
@@ -94,10 +102,93 @@ function PrayerTimes() {
   );
 }
 
+/** For volunteers who joined before Hirasa asked for names. */
+function AddName() {
+  const { t } = useTranslation();
+  const { addName } = useApp();
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    const n = MemberNameSchema.safeParse(name);
+    if (!n.success) return setError(t('today.badName'));
+    const r = await addName(n.data);
+    setError(r === 'ok' ? null : t(`sync.${r}`));
+  };
+  return (
+    <Card tone="surface">
+      <AppText variant="heading">{t('today.addName')}</AppText>
+      <Field testID="add-name" label={t('today.nameLabel')} help={t('today.nameHelp')} value={name} onChangeText={setName} placeholder={t('today.namePlaceholder')} error={error} maxLength={40} />
+      <Button testID="add-name-save" icon="checkmark-outline" label={t('common.save')} onPress={save} />
+    </Card>
+  );
+}
+
+function ShiftCard() {
+  const { t, i18n } = useTranslation();
+  const { services, shifts, myId } = useApp();
+  const [next] = myShifts(services, shifts, myId);
+  if (!next) return <AppText variant="small">{t('today.noShift')}</AppText>;
+  const { service, shift, partners } = next;
+  return (
+    <Card tone="sage">
+      <AppText variant="label">{dayLabel(service.date, t, i18n.language)} · {clock(service.time, i18n.language)}</AppText>
+      <AppText variant="heading" testID="my-shift">{serviceTitle(service, t)}</AppText>
+      <Row>
+        <Ionicons name="location-outline" size={18} color={colors.text} />
+        <AppText style={{ flex: 1 }}>{shift.post}</AppText>
+      </Row>
+      <Row>
+        <Ionicons name="people-outline" size={18} color={colors.text} />
+        <AppText variant="small" style={{ flex: 1 }}>{partners.length ? t('today.partners', { names: partners.join(', ') }) : t('today.alone')}</AppText>
+      </Row>
+      <Button kind="quiet" label={t('common.edit')} icon="create-outline" onPress={() => router.push({ pathname: '/service', params: { id: service.id } })} />
+    </Card>
+  );
+}
+
+/** The next few services that still need someone. */
+function OpenPosts() {
+  const { t, i18n } = useTranslation();
+  const { services, schedule, shifts, myId, readyForShifts } = useApp();
+  const open = services
+    .filter((s) => !isOver(s) && !shifts.some((x) => x.serviceId === s.id && x.memberId === myId))
+    .map((s) => ({ s, c: coverage(s, schedule.posts, shifts) }))
+    .filter(({ c }) => c.open.length > 0)
+    .slice(0, 4);
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {!readyForShifts ? (
+        <Card>
+          <AppText variant="small">{t('schedule.lessonsFirst')}</AppText>
+          <Button kind="quiet" icon="book-outline" label={t('tabs.learn')} onPress={() => router.navigate('/learn')} />
+        </Card>
+      ) : null}
+      {open.length === 0 ? <AppText variant="small">{t('today.noOpen')}</AppText> : null}
+      {open.map(({ s, c }) => (
+        <Pressable
+          key={s.id}
+          testID={`open-${s.id}`}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/service', params: { id: s.id } })}
+          style={{ minHeight: minTap + 8, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm, gap: 2 }}>
+          <AppText>{serviceTitle(s, t)}</AppText>
+          <AppText variant="small">
+            {dayLabel(s.date, t, i18n.language)} · {clock(s.time, i18n.language)} · {t('schedule.coverage', { filled: c.filled, required: c.required })}
+          </AppText>
+        </Pressable>
+      ))}
+      <Button kind="quiet" icon="calendar-outline" label={t('today.seeAll')} onPress={() => router.push('/week')} />
+    </View>
+  );
+}
+
 /** Volunteer home: join the team, see prayer times, choose a post, run the checklist. */
 export default function Today() {
   const { t, i18n } = useTranslation();
-  const { mosque, usingSample, team, post, setPost, checklistDone, toggleChecklist } = useApp();
+  const { mosque, usingSample, team, me, schedule, refreshTeam, post, setPost, checklistDone, toggleChecklist } = useApp();
+  useEffect(() => {
+    refreshTeam();
+  }, [refreshTeam]);
   const allDone = CHECKS.every((c) => checklistDone.includes(c));
   return (
     <Screen>
@@ -109,19 +200,33 @@ export default function Today() {
       </View>
 
       {!team ? <JoinTeam /> : null}
+      {team && !me ? <AddName /> : null}
 
-      <AppText variant="label">01 · {t('today.prayers')}</AppText>
+      {schedule.briefing ? (
+        <Card tone="sand">
+          <AppText variant="label">{t('today.briefing')}</AppText>
+          <AppText testID="briefing-text">{schedule.briefing}</AppText>
+        </Card>
+      ) : null}
+
+      <AppText variant="label">01 · {t('today.yourShift')}</AppText>
+      <ShiftCard />
+
+      <AppText variant="label">02 · {t('today.openShifts')}</AppText>
+      <OpenPosts />
+
+      <AppText variant="label">03 · {t('today.prayers')}</AppText>
       <PrayerTimes />
 
-      <AppText variant="label">02 · {t('today.yourPost')}</AppText>
+      <AppText variant="label">04 · {t('today.yourPost')}</AppText>
       <AppText variant="small">{t('today.yourPostHelp')}</AppText>
       <Chips>
-        {mosque.entrances.map((e) => (
+        {schedule.posts.map((e) => (
           <Chip key={e} label={e} selected={post === e} onPress={() => setPost(post === e ? null : e)} testID={`post-${e}`} />
         ))}
       </Chips>
 
-      <AppText variant="label">03 · {t('today.checklist')}</AppText>
+      <AppText variant="label">05 · {t('today.checklist')}</AppText>
       <View>
         {CHECKS.map((c) => {
           const done = checklistDone.includes(c);

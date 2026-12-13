@@ -54,13 +54,18 @@ function RootNavigator() {
             <Stack.Screen name="setup" options={{ title: t('setup.title') }} />
             <Stack.Screen name="manage-contacts" options={{ title: t('contacts.title') }} />
             <Stack.Screen name="contact" options={{ title: t('contacts.editTitle'), presentation: 'modal' }} />
+            <Stack.Screen name="schedule-settings" options={{ title: t('schedule.settings') }} />
+            <Stack.Screen name="member" options={{ title: t('people.team') }} />
           </Stack.Protected>
           <Stack.Protected guard={role === 'volunteer'}>
             <Stack.Screen name="(volunteer)" options={{ headerShown: false }} />
+            <Stack.Screen name="week" options={{ title: t('schedule.next7') }} />
           </Stack.Protected>
           <Stack.Protected guard={role === 'congregant'}>
             <Stack.Screen name="(congregant)" options={{ headerShown: false }} />
           </Stack.Protected>
+          <Stack.Screen name="service" options={{ title: t('tabs.schedule') }} />
+          <Stack.Screen name="lesson" options={{ title: t('tabs.learn') }} />
           <Stack.Screen name="help" options={{ headerShown: false, presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: t('common.settings'), presentation: 'modal' }} />
         </Stack>

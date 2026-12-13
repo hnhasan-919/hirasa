@@ -57,6 +57,6 @@ These touch your accounts, so they're done by you (or with your OK):
 ## Build phases
 
 - **Phase 1 (done):** theme, translations with RTL, role-based tabs, the "Help now" flow with practice mode
-- **Phase 2 (built):** admin onboarding with team codes, offline contacts directory, volunteer Today and Report tabs, incident log synced through the web API. Team sharing turns on once `DATABASE_URL` (Neon) is set in Vercel; until then, everything is saved on the phone.
-- **Phase 3:** schedule and posts with AlAdhan prayer times, shift claiming, Learn lessons
+- **Phase 2 (done):** admin onboarding with team codes, offline contacts directory, volunteer Today and Report tabs, incident log synced through the web API. Team sharing turns on once `DATABASE_URL` (Neon) is set in Vercel; until then, everything is saved on the phone.
+- **Phase 3 (built):** a week of services from AlAdhan prayer times and the Hijri calendar (the five prayers, Jumu'ah, and in Ramadan iftar, Tarawih, Laylat al-Qadr and Eid, plus custom events). Risk sets the posts needed (low 1, medium 2, high 4). Volunteers claim posts once they finish 3 required lessons (each with a quiz); admins assign posts, set risk, and track roles and certifications (CPR, Stop the Bleed, first aid) with expiry dates. Reminders go out 2 hours before a shift as local notifications on the phone. Not yet built: floor plan photo with pins (needs file storage), the optional lessons, and texted sign-in codes.
 - **Phase 4:** readiness score, CISA self-assessment and grant draft, teach mode, congregant alerts and "I'm safe"

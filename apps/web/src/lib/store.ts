@@ -1,4 +1,22 @@
-import { ContactSchema, IncidentSchema, MosqueSchema, type Contact, type Incident, type IncidentStatus, type IncidentUpload, type Mosque, type MosqueInput } from '@hirasa/shared';
+import {
+  ContactSchema,
+  IncidentSchema,
+  MemberSchema,
+  MosqueSchema,
+  scheduleFor,
+  type Cert,
+  type Contact,
+  type Incident,
+  type IncidentStatus,
+  type IncidentUpload,
+  type LessonId,
+  type Member,
+  type MemberRole,
+  type Mosque,
+  type MosqueInput,
+  type ScheduleSettings,
+  type Shift,
+} from '@hirasa/shared';
 import { z } from 'zod';
 
 /**
@@ -7,15 +25,36 @@ import { z } from 'zod';
  *  - in memory for tests and local development
  * Secrets arrive already hashed; the store never sees a raw team code or admin key.
  */
+export type MemberPatch = { name?: string; role?: MemberRole; lessons?: LessonId[]; certs?: Cert[] };
+export type Found = { mosque: Mosque; contacts: Contact[]; schedule: ScheduleSettings };
+
 export interface Store {
   createMosque(m: Mosque, contacts: Contact[], teamCodeHash: string, adminKeyHash: string): Promise<void>;
-  findByTeamCode(hash: string): Promise<{ mosque: Mosque; contacts: Contact[] } | null>;
-  findByAdminKey(hash: string): Promise<{ mosque: Mosque; contacts: Contact[] } | null>;
+  findByTeamCode(hash: string): Promise<Found | null>;
+  findByAdminKey(hash: string): Promise<Found | null>;
   updateMosque(id: string, m: MosqueInput, contacts: Contact[]): Promise<void>;
   /** Same id twice is ignored, so a phone can safely retry after a bad connection. */
   addIncident(mosqueId: string, i: IncidentUpload): Promise<{ created: boolean }>;
   listIncidents(mosqueId: string, limit?: number): Promise<Incident[]>;
   setIncidentStatus(mosqueId: string, id: string, status: IncidentStatus): Promise<boolean>;
+  updateSchedule(mosqueId: string, s: ScheduleSettings): Promise<void>;
+
+  createMember(mosqueId: string, m: Member, keyHash: string): Promise<void>;
+  findMemberByKey(hash: string): Promise<{ member: Member; mosqueId: string; schedule: ScheduleSettings } | null>;
+  listMembers(mosqueId: string): Promise<Member[]>;
+  /** null if the member isn't in this masjid. */
+  updateMember(mosqueId: string, id: string, patch: MemberPatch): Promise<Member | null>;
+  /** Also frees their shifts. */
+  deleteMember(mosqueId: string, id: string): Promise<boolean>;
+
+  /** Shifts for services on or after this date (YYYY-MM-DD). */
+  listShifts(mosqueId: string, fromDate: string): Promise<Shift[]>;
+  /** taken = someone has that post; busy = this member already has a post at that service. */
+  claimShift(mosqueId: string, serviceId: string, post: string, memberId: string): Promise<'ok' | 'taken' | 'busy'>;
+  /** Admin: put a member on a post (replacing whoever was there), or clear it with memberId null. */
+  assignShift(mosqueId: string, serviceId: string, post: string, memberId: string | null): Promise<'ok' | 'busy'>;
+  /** With memberId, only that member's own shift is released. */
+  releaseShift(mosqueId: string, serviceId: string, post: string, memberId?: string): Promise<boolean>;
   /** Erases the masjid and every report it has (incidents cascade). */
   deleteMosque(id: string): Promise<void>;
 }
@@ -48,18 +87,44 @@ export const SCHEMA_SQL = [
     received_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS incidents_mosque_created ON incidents (mosque_id, created_at DESC)`,
+  // Phase 3
+  `ALTER TABLE mosques ADD COLUMN IF NOT EXISTS schedule JSONB NOT NULL DEFAULT '{}'::jsonb`,
+  `CREATE TABLE IF NOT EXISTS members (
+    id TEXT PRIMARY KEY,
+    mosque_id TEXT NOT NULL REFERENCES mosques(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'volunteer',
+    lessons JSONB NOT NULL DEFAULT '[]'::jsonb,
+    certs JSONB NOT NULL DEFAULT '[]'::jsonb,
+    member_key_hash TEXT NOT NULL UNIQUE,
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS members_mosque ON members (mosque_id)`,
+  `CREATE TABLE IF NOT EXISTS shifts (
+    mosque_id TEXT NOT NULL REFERENCES mosques(id) ON DELETE CASCADE,
+    service_id TEXT NOT NULL,
+    post TEXT NOT NULL,
+    member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (mosque_id, service_id, post)
+  )`,
 ];
 
 const ContactList = z.array(ContactSchema);
 
-function rowToMosque(r: Row): { mosque: Mosque; contacts: Contact[] } {
-  const profile = typeof r.profile === 'string' ? JSON.parse(r.profile) : r.profile;
-  const contacts = typeof r.contacts === 'string' ? JSON.parse(r.contacts) : r.contacts;
-  return { mosque: MosqueSchema.parse({ ...profile, id: r.id }), contacts: ContactList.parse(contacts) };
+const jsonCol = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v);
+const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
+
+function rowToMosque(r: Row): Found {
+  const mosque = MosqueSchema.parse({ ...jsonCol(r.profile), id: r.id });
+  return { mosque, contacts: ContactList.parse(jsonCol(r.contacts)), schedule: scheduleFor(jsonCol(r.schedule), mosque.entrances) };
+}
+
+function rowToMember(r: Row): Member {
+  return MemberSchema.parse({ id: r.id, name: r.name, role: r.role, lessons: jsonCol(r.lessons), certs: jsonCol(r.certs), joinedAt: iso(r.joined_at) });
 }
 
 function rowToIncident(r: Row): Incident {
-  const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
   return IncidentSchema.parse({
     id: r.id,
     mosqueId: r.mosque_id,
@@ -90,12 +155,12 @@ export function postgresStore(q: Query): Store {
     },
     async findByTeamCode(hash) {
       await ensure();
-      const rows = await q(`SELECT id, profile, contacts FROM mosques WHERE team_code_hash = $1`, [hash]);
+      const rows = await q(`SELECT id, profile, contacts, schedule FROM mosques WHERE team_code_hash = $1`, [hash]);
       return rows[0] ? rowToMosque(rows[0]) : null;
     },
     async findByAdminKey(hash) {
       await ensure();
-      const rows = await q(`SELECT id, profile, contacts FROM mosques WHERE admin_key_hash = $1`, [hash]);
+      const rows = await q(`SELECT id, profile, contacts, schedule FROM mosques WHERE admin_key_hash = $1`, [hash]);
       return rows[0] ? rowToMosque(rows[0]) : null;
     },
     async updateMosque(id, m, contacts) {
@@ -123,22 +188,99 @@ export function postgresStore(q: Query): Store {
     },
     async deleteMosque(id) {
       await ensure();
+      await q(`DELETE FROM shifts WHERE mosque_id = $1`, [id]);
+      await q(`DELETE FROM members WHERE mosque_id = $1`, [id]);
       await q(`DELETE FROM incidents WHERE mosque_id = $1`, [id]);
       await q(`DELETE FROM mosques WHERE id = $1`, [id]);
+    },
+    async updateSchedule(mosqueId, sched) {
+      await ensure();
+      await q(`UPDATE mosques SET schedule = $2, updated_at = now() WHERE id = $1`, [mosqueId, JSON.stringify(sched)]);
+    },
+    async createMember(mosqueId, m, keyHash) {
+      await ensure();
+      await q(`INSERT INTO members (id, mosque_id, name, role, lessons, certs, member_key_hash, joined_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [
+        m.id, mosqueId, m.name, m.role, JSON.stringify(m.lessons), JSON.stringify(m.certs), keyHash, m.joinedAt,
+      ]);
+    },
+    async findMemberByKey(hash) {
+      await ensure();
+      const rows = await q(`SELECT m.*, mo.schedule, mo.profile FROM members m JOIN mosques mo ON mo.id = m.mosque_id WHERE m.member_key_hash = $1`, [hash]);
+      const r = rows[0];
+      if (!r) return null;
+      const entrances = MosqueSchema.shape.entrances.parse(jsonCol(r.profile).entrances);
+      return { member: rowToMember(r), mosqueId: String(r.mosque_id), schedule: scheduleFor(jsonCol(r.schedule), entrances) };
+    },
+    async listMembers(mosqueId) {
+      await ensure();
+      return (await q(`SELECT * FROM members WHERE mosque_id = $1 ORDER BY joined_at`, [mosqueId])).map(rowToMember);
+    },
+    async updateMember(mosqueId, id, p) {
+      await ensure();
+      const rows = await q(
+        `UPDATE members SET name = COALESCE($3, name), role = COALESCE($4, role), lessons = COALESCE($5, lessons), certs = COALESCE($6, certs)
+         WHERE id = $2 AND mosque_id = $1 RETURNING *`,
+        [mosqueId, id, p.name ?? null, p.role ?? null, p.lessons ? JSON.stringify(p.lessons) : null, p.certs ? JSON.stringify(p.certs) : null],
+      );
+      return rows[0] ? rowToMember(rows[0]) : null;
+    },
+    async deleteMember(mosqueId, id) {
+      await ensure();
+      await q(`DELETE FROM shifts WHERE mosque_id = $1 AND member_id = $2`, [mosqueId, id]);
+      return (await q(`DELETE FROM members WHERE mosque_id = $1 AND id = $2 RETURNING id`, [mosqueId, id])).length > 0;
+    },
+    async listShifts(mosqueId, fromDate) {
+      await ensure();
+      const rows = await q(
+        `SELECT s.service_id, s.post, s.member_id, m.name FROM shifts s JOIN members m ON m.id = s.member_id
+         WHERE s.mosque_id = $1 AND s.service_id >= $2 ORDER BY s.service_id, s.post`,
+        [mosqueId, fromDate],
+      );
+      return rows.map((r) => ({ serviceId: String(r.service_id), post: String(r.post), memberId: String(r.member_id), memberName: String(r.name) }));
+    },
+    async claimShift(mosqueId, serviceId, post, memberId) {
+      await ensure();
+      const mine = await q(`SELECT 1 FROM shifts WHERE mosque_id = $1 AND service_id = $2 AND member_id = $3`, [mosqueId, serviceId, memberId]);
+      if (mine.length) return 'busy';
+      const rows = await q(
+        `INSERT INTO shifts (mosque_id, service_id, post, member_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING post`,
+        [mosqueId, serviceId, post, memberId],
+      );
+      return rows.length ? 'ok' : 'taken';
+    },
+    async assignShift(mosqueId, serviceId, post, memberId) {
+      await ensure();
+      if (memberId) {
+        const elsewhere = await q(`SELECT 1 FROM shifts WHERE mosque_id = $1 AND service_id = $2 AND member_id = $3 AND post <> $4`, [mosqueId, serviceId, memberId, post]);
+        if (elsewhere.length) return 'busy';
+      }
+      await q(`DELETE FROM shifts WHERE mosque_id = $1 AND service_id = $2 AND post = $3`, [mosqueId, serviceId, post]);
+      if (memberId) await q(`INSERT INTO shifts (mosque_id, service_id, post, member_id) VALUES ($1, $2, $3, $4)`, [mosqueId, serviceId, post, memberId]);
+      return 'ok';
+    },
+    async releaseShift(mosqueId, serviceId, post, memberId) {
+      await ensure();
+      const rows = memberId
+        ? await q(`DELETE FROM shifts WHERE mosque_id = $1 AND service_id = $2 AND post = $3 AND member_id = $4 RETURNING post`, [mosqueId, serviceId, post, memberId])
+        : await q(`DELETE FROM shifts WHERE mosque_id = $1 AND service_id = $2 AND post = $3 RETURNING post`, [mosqueId, serviceId, post]);
+      return rows.length > 0;
     },
   };
 }
 
 export function memoryStore(): Store {
-  const mosques = new Map<string, { mosque: Mosque; contacts: Contact[]; team: string; admin: string }>();
+  const mosques = new Map<string, { mosque: Mosque; contacts: Contact[]; schedule: ScheduleSettings; team: string; admin: string }>();
   const incidents = new Map<string, Incident>();
-  const find = (pred: (r: { team: string; admin: string }) => boolean) => {
-    for (const r of mosques.values()) if (pred(r)) return { mosque: r.mosque, contacts: r.contacts };
+  const members = new Map<string, { member: Member; mosqueId: string; key: string }>();
+  const shifts = new Map<string, { mosqueId: string; serviceId: string; post: string; memberId: string }>();
+  const shiftKey = (m: string, s: string, p: string) => JSON.stringify([m, s, p]);
+  const find = (pred: (r: { team: string; admin: string }) => boolean): Found | null => {
+    for (const r of mosques.values()) if (pred(r)) return { mosque: r.mosque, contacts: r.contacts, schedule: r.schedule };
     return null;
   };
   return {
     async createMosque(m, contacts, team, admin) {
-      mosques.set(m.id, { mosque: m, contacts, team, admin });
+      mosques.set(m.id, { mosque: m, contacts, schedule: scheduleFor(null, m.entrances), team, admin });
     },
     async findByTeamCode(h) {
       return find((r) => r.team === h);
@@ -167,6 +309,66 @@ export function memoryStore(): Store {
     async deleteMosque(id) {
       mosques.delete(id);
       for (const [k, i] of incidents) if (i.mosqueId === id) incidents.delete(k);
+      for (const [k, m] of members) if (m.mosqueId === id) members.delete(k);
+      for (const [k, sh] of shifts) if (sh.mosqueId === id) shifts.delete(k);
+    },
+    async updateSchedule(mosqueId, sched) {
+      const r = mosques.get(mosqueId);
+      if (r) mosques.set(mosqueId, { ...r, schedule: sched });
+    },
+    async createMember(mosqueId, m, key) {
+      members.set(m.id, { member: m, mosqueId, key });
+    },
+    async findMemberByKey(h) {
+      for (const r of members.values()) {
+        const mo = mosques.get(r.mosqueId);
+        if (r.key === h && mo) return { member: r.member, mosqueId: r.mosqueId, schedule: mo.schedule };
+      }
+      return null;
+    },
+    async listMembers(mosqueId) {
+      return [...members.values()].filter((r) => r.mosqueId === mosqueId).map((r) => r.member);
+    },
+    async updateMember(mosqueId, id, p) {
+      const r = members.get(id);
+      if (!r || r.mosqueId !== mosqueId) return null;
+      const member = { ...r.member, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) } as Member;
+      members.set(id, { ...r, member });
+      return member;
+    },
+    async deleteMember(mosqueId, id) {
+      const r = members.get(id);
+      if (!r || r.mosqueId !== mosqueId) return false;
+      members.delete(id);
+      for (const [k, sh] of shifts) if (sh.memberId === id) shifts.delete(k);
+      return true;
+    },
+    async listShifts(mosqueId, fromDate) {
+      return [...shifts.values()]
+        .filter((sh) => sh.mosqueId === mosqueId && sh.serviceId >= fromDate)
+        .sort((a, b) => (a.serviceId + a.post).localeCompare(b.serviceId + b.post))
+        .map((sh) => ({ serviceId: sh.serviceId, post: sh.post, memberId: sh.memberId, memberName: members.get(sh.memberId)?.member.name ?? '' }));
+    },
+    async claimShift(mosqueId, serviceId, post, memberId) {
+      if ([...shifts.values()].some((sh) => sh.mosqueId === mosqueId && sh.serviceId === serviceId && sh.memberId === memberId)) return 'busy';
+      const k = shiftKey(mosqueId, serviceId, post);
+      if (shifts.has(k)) return 'taken';
+      shifts.set(k, { mosqueId, serviceId, post, memberId });
+      return 'ok';
+    },
+    async assignShift(mosqueId, serviceId, post, memberId) {
+      if (memberId && [...shifts.values()].some((sh) => sh.mosqueId === mosqueId && sh.serviceId === serviceId && sh.memberId === memberId && sh.post !== post)) return 'busy';
+      const k = shiftKey(mosqueId, serviceId, post);
+      shifts.delete(k);
+      if (memberId) shifts.set(k, { mosqueId, serviceId, post, memberId });
+      return 'ok';
+    },
+    async releaseShift(mosqueId, serviceId, post, memberId) {
+      const k = shiftKey(mosqueId, serviceId, post);
+      const sh = shifts.get(k);
+      if (!sh || (memberId && sh.memberId !== memberId)) return false;
+      shifts.delete(k);
+      return true;
     },
   };
 }

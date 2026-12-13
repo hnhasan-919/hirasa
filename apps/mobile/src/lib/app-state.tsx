@@ -1,10 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  buildServices,
   DEMO_CONTACTS,
+  DEMO_MEMBERS,
   DEMO_MOSQUE,
   isRTL,
+  localYMD,
   newId,
+  readyForShifts,
+  sampleDays,
+  scheduleFor,
+  type Cert,
   type Contact,
+  type DayTimings,
+  type LessonId,
+  type Member,
+  type MemberRole,
+  type ScheduleSettings,
+  type Service,
+  type Shift,
   type Incident,
   type IncidentStatus,
   type LanguageCode,
@@ -15,7 +29,9 @@ import {
 import { api, type Auth, type Fail } from './api';
 import i18n, { deviceLanguage } from './i18n';
 import { loadJSON, saveJSON } from './storage';
+import { askForReminders, setReminders } from './reminders';
 import { syncIncidents, type LocalIncident } from './sync';
+import { demoShifts, myShifts, remindersFor, SAMPLE_ME } from './team';
 
 type Settings = { role: Role; practice: boolean; language: LanguageCode };
 
@@ -31,12 +47,40 @@ type Data = {
   remoteIncidents: Incident[];
   post: string | null;
   checklist: { date: string; done: string[] };
+  /** Phase 3. null = defaults (or sample data on the sample masjid). */
+  schedule: ScheduleSettings | null;
+  /** This week's prayer times, saved so the schedule works offline. key = where + method. */
+  days: { key: string; fetchedOn: string; days: DayTimings[] } | null;
+  shifts: Shift[] | null;
+  /** The people list (admin only). */
+  members: Member[] | null;
+  /** This volunteer, once they add their name. key = their own secret for claiming shifts. */
+  me: { id: string; name: string; key: string } | null;
+  lessonsDone: LessonId[];
+  lessonsSynced: boolean;
 };
 
-const EMPTY: Data = { mosque: null, contacts: null, team: null, incidents: [], remoteIncidents: [], post: null, checklist: { date: '', done: [] } };
+const EMPTY: Data = {
+  mosque: null,
+  contacts: null,
+  team: null,
+  incidents: [],
+  remoteIncidents: [],
+  post: null,
+  checklist: { date: '', done: [] },
+  schedule: null,
+  days: null,
+  shifts: null,
+  members: null,
+  me: null,
+  lessonsDone: [],
+  lessonsSynced: true,
+};
 
 export type SyncState = 'idle' | 'syncing' | 'synced' | Fail;
 export type SetupResult = { saved: true; shared: 'yes' | Fail };
+export type ClaimResult = 'ok' | Fail | 'lessons' | 'noName' | 'noTeam';
+export type DaysState = 'loading' | 'ready' | Fail;
 
 type AppState = Settings & {
   ready: boolean;
@@ -59,7 +103,28 @@ type AppState = Settings & {
   saveSetup(m: MosqueInput): Promise<SetupResult>;
   saveContact(c: Contact): Promise<void>;
   removeContact(id: string): Promise<void>;
-  joinTeam(code: string): Promise<'ok' | Fail>;
+  /** Joins with the team code and the volunteer's first name. */
+  joinTeam(code: string, name: string): Promise<'ok' | Fail>;
+  /** For volunteers who joined before names were asked for. */
+  addName(name: string): Promise<'ok' | Fail>;
+  schedule: ScheduleSettings;
+  services: Service[];
+  daysState: DaysState;
+  shifts: Shift[];
+  members: Member[];
+  me: { id: string; name: string } | null;
+  /** Who "I" am on the schedule (a stand-in on the sample masjid). */
+  myId: string;
+  lessonsDone: LessonId[];
+  readyForShifts: boolean;
+  refreshTeam(): Promise<void>;
+  saveSchedule(s: ScheduleSettings): Promise<'yes' | Fail>;
+  claimShift(serviceId: string, post: string): Promise<ClaimResult>;
+  releaseShift(serviceId: string, post: string): Promise<'ok' | Fail>;
+  assignShift(serviceId: string, post: string, memberId: string | null): Promise<'ok' | Fail>;
+  completeLesson(id: LessonId): void;
+  updateMember(id: string, patch: { role?: MemberRole; certs?: Cert[] }): Promise<'ok' | Fail>;
+  removeMember(id: string): Promise<'ok' | Fail>;
   leaveTeam(): void;
   /** Admin only: erases the masjid and its reports from the server, then from this phone. */
   deleteMasjid(): Promise<'ok' | Fail>;
@@ -74,6 +139,7 @@ const Ctx = createContext<AppState | null>(null);
 const SETTINGS_KEY = 'hirasa.settings.v1';
 const DATA_KEY = 'hirasa.data.v1';
 const today = () => new Date().toISOString().slice(0, 10);
+const auth = (d: Data): Auth | null => (d.team ? { teamCode: d.team.code, adminKey: d.team.adminKey, memberKey: d.me?.key } : null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   // Practice mode is ON by default: a new install can never dial 911 by accident while exploring.
@@ -81,6 +147,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data>(EMPTY);
   const [ready, setReady] = useState(false);
   const [syncState, setSyncState] = useState<SyncState>('idle');
+  const [daysFail, setDaysFail] = useState<Fail | null>(null);
+  const [today_, setToday] = useState(localYMD());
   // Always the latest data; every change goes through updateData (or the first load), which keeps this in step.
   const dataRef = useRef(data);
   const syncing = useRef(false);
@@ -88,8 +156,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     Promise.all([loadJSON<Settings>(SETTINGS_KEY, settings), loadJSON<Data>(DATA_KEY, EMPTY)]).then(([s, d]) => {
       setSettings(s);
-      setData(d);
-      dataRef.current = d;
+      // Older saves don't have the newer fields.
+      const full = { ...EMPTY, ...d };
+      setData(full);
+      dataRef.current = full;
       i18n.changeLanguage(s.language);
       setReady(true);
     });
@@ -112,7 +182,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
-  const auth = (d: Data): Auth | null => (d.team ? { teamCode: d.team.code, adminKey: d.team.adminKey } : null);
 
   const syncNow = useCallback(async () => {
     if (syncing.current) return;
@@ -139,10 +208,62 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     else setSyncState(r.reason);
   }, [syncNow, updateData]);
 
-  // Send anything left over from last time (e.g. a report saved with no signal).
+  /** This week's prayer times for the real masjid (by location, or by address). Cached for the day. */
+  const refreshDays = useCallback(async () => {
+    const d = dataRef.current;
+    if (!d.mosque) return;
+    const sched = scheduleFor(d.schedule, d.mosque.entrances);
+    const where = d.mosque.latitude != null && d.mosque.longitude != null ? { latitude: d.mosque.latitude, longitude: d.mosque.longitude } : { address: d.mosque.address };
+    const key = JSON.stringify([where, sched.method]);
+    const day = localYMD();
+    setToday(day);
+    if (d.days?.key === key && d.days.fetchedOn === day) return;
+    const r = await api.prayerCalendar(where, sched.method, day, 7);
+    if (r.ok) {
+      setDaysFail(null);
+      updateData((cur) => ({ ...cur, days: { key, fetchedOn: day, days: r.data } }));
+    } else setDaysFail(r.reason);
+  }, [updateData]);
+
+  /** Reminders for my upcoming shifts (2 hours before). */
+  const syncReminders = useCallback((d: Data) => {
+    if (!d.me || !d.shifts || !d.mosque) return;
+    const sched = scheduleFor(d.schedule, d.mosque.entrances);
+    const services = buildServices(d.days?.days ?? [], sched);
+    setReminders(remindersFor(myShifts(services, d.shifts, d.me.id), i18n.t));
+  }, []);
+
+  /** Pull the latest schedule, shifts and people from the server. Everything is also kept for offline use. */
+  const refreshTeam = useCallback(async () => {
+    await refreshDays();
+    const d = dataRef.current;
+    const a = auth(d);
+    if (!d.mosque || !d.team || !a) return;
+    if (!d.team.adminKey) {
+      // Volunteers: the admin may have changed details, contacts or the schedule.
+      const t = await api.joinTeam(d.team.code);
+      if (t.ok) updateData((cur) => ({ ...cur, mosque: t.data.mosque, contacts: t.data.contacts, schedule: t.data.schedule }));
+    }
+    if (d.me && !d.lessonsSynced) {
+      const r = await api.updateMember({ memberKey: d.me.key }, d.me.id, { lessons: d.lessonsDone });
+      if (r.ok) updateData((cur) => ({ ...cur, lessonsSynced: true }));
+    }
+    const sh = await api.listShifts(a, localYMD());
+    if (sh.ok) syncReminders(updateData((cur) => ({ ...cur, shifts: sh.data })));
+    if (d.team.adminKey) {
+      const m = await api.listMembers({ adminKey: d.team.adminKey });
+      if (m.ok) updateData((cur) => ({ ...cur, members: m.data }));
+    }
+    // A new schedule may change the prayer-time method.
+    await refreshDays();
+  }, [refreshDays, syncReminders, updateData]);
+
+  // Send anything left over from last time (e.g. a report saved with no signal), and catch up on the schedule.
   useEffect(() => {
-    if (ready) refreshIncidents();
-  }, [ready, refreshIncidents]);
+    if (!ready) return;
+    refreshIncidents();
+    refreshTeam();
+  }, [ready, refreshIncidents, refreshTeam]);
 
   const pushMosque = useCallback(async (d: Data): Promise<'yes' | Fail> => {
     if (!d.mosque) return 'invalid';
@@ -166,13 +287,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     for (const i of data.incidents) if (!byId.has(i.id)) byId.set(i.id, i);
     const incidents = [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const checklistDone = data.checklist.date === today() ? data.checklist.done : [];
+    const usingSample = !data.mosque;
+    const schedule = scheduleFor(data.schedule, mosque.entrances);
+    const days = usingSample ? sampleDays(new Date(`${today_}T12:00:00`)) : (data.days?.days ?? []);
+    const services = buildServices(days, schedule);
+    const shifts = data.shifts ?? (usingSample ? demoShifts(services, schedule.posts) : []);
+    const members = data.members ?? (usingSample ? DEMO_MEMBERS : []);
+    const myId = data.me?.id ?? SAMPLE_ME;
+    const daysState: DaysState = usingSample || data.days ? 'ready' : (daysFail ?? 'loading');
+    const local = (d: Data) => !d.mosque; // sample masjid: everything stays on this phone
 
     return {
       ...settings,
       ready,
       rtl: isRTL(settings.language),
       mosque,
-      usingSample: !data.mosque,
+      usingSample,
       contacts: data.contacts ?? (data.mosque ? [] : DEMO_CONTACTS),
       team: data.team,
       isTeamAdmin: !!data.team?.adminKey,
@@ -181,6 +311,112 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       syncState,
       post: data.post,
       checklistDone,
+      schedule,
+      services,
+      daysState,
+      shifts,
+      members,
+      me: data.me ? { id: data.me.id, name: data.me.name } : null,
+      myId,
+      lessonsDone: data.lessonsDone,
+      readyForShifts: readyForShifts(data.lessonsDone),
+      refreshTeam,
+      saveSchedule: async (next) => {
+        const d = updateData((cur) => ({ ...cur, schedule: next }));
+        if (local(d)) return 'yes';
+        if (!d.team?.adminKey) return 'notSetUp';
+        const r = await api.saveSchedule({ adminKey: d.team.adminKey }, next);
+        refreshDays();
+        return r.ok ? 'yes' : r.reason;
+      },
+      claimShift: async (serviceId, post) => {
+        const d = dataRef.current;
+        if (!readyForShifts(d.lessonsDone)) return 'lessons';
+        const mine: Shift = { serviceId, post, memberId: d.me?.id ?? SAMPLE_ME, memberName: d.me?.name ?? i18n.t('schedule.you') };
+        if (local(d)) {
+          updateData((cur) => ({ ...cur, shifts: [...shifts.filter((x) => !(x.serviceId === serviceId && (x.post === post || x.memberId === mine.memberId))), mine] }));
+          return 'ok';
+        }
+        if (!d.team) return 'noTeam';
+        if (!d.me) return 'noName';
+        const r = await api.claimShift({ memberKey: d.me.key }, serviceId, post);
+        if (!r.ok) {
+          if (r.reason === 'conflict') refreshTeam();
+          return r.reason;
+        }
+        const next = updateData((cur) => ({ ...cur, shifts: [...(cur.shifts ?? []), mine] }));
+        if (await askForReminders()) syncReminders(next);
+        return 'ok';
+      },
+      releaseShift: async (serviceId, post) => {
+        const d = dataRef.current;
+        const drop = (cur: Data): Data => ({ ...cur, shifts: (cur.shifts ?? shifts).filter((x) => !(x.serviceId === serviceId && x.post === post)) });
+        if (local(d)) {
+          updateData(drop);
+          return 'ok';
+        }
+        const a = d.team?.adminKey ? { adminKey: d.team.adminKey } : d.me ? { memberKey: d.me.key } : null;
+        if (!a) return 'denied';
+        const r = await api.releaseShift(a, serviceId, post);
+        if (!r.ok) return r.reason;
+        syncReminders(updateData(drop));
+        return 'ok';
+      },
+      assignShift: async (serviceId, post, memberId) => {
+        const d = dataRef.current;
+        const who = members.find((m) => m.id === memberId);
+        const apply = (cur: Data): Data => {
+          const rest = (cur.shifts ?? shifts).filter((x) => !(x.serviceId === serviceId && (x.post === post || (memberId && x.memberId === memberId))));
+          return { ...cur, shifts: memberId && who ? [...rest, { serviceId, post, memberId, memberName: who.name }] : rest };
+        };
+        if (local(d)) {
+          updateData(apply);
+          return 'ok';
+        }
+        if (!d.team?.adminKey) return 'denied';
+        const r = await api.assignShift({ adminKey: d.team.adminKey }, serviceId, post, memberId);
+        if (!r.ok) return r.reason;
+        updateData(apply);
+        return 'ok';
+      },
+      completeLesson: (id) => {
+        const d = updateData((cur) => (cur.lessonsDone.includes(id) ? cur : { ...cur, lessonsDone: [...cur.lessonsDone, id], lessonsSynced: false }));
+        if (d.me && !d.lessonsSynced) {
+          api.updateMember({ memberKey: d.me.key }, d.me.id, { lessons: d.lessonsDone }).then((r) => {
+            if (r.ok) updateData((cur) => ({ ...cur, lessonsSynced: true }));
+          });
+        }
+      },
+      updateMember: async (id, patch) => {
+        const d = dataRef.current;
+        const apply = (cur: Data): Data => ({ ...cur, members: (cur.members ?? members).map((m) => (m.id === id ? { ...m, ...patch } : m)) });
+        if (local(d)) {
+          updateData(apply);
+          return 'ok';
+        }
+        if (!d.team?.adminKey) return 'denied';
+        const r = await api.updateMember({ adminKey: d.team.adminKey }, id, patch);
+        if (!r.ok) return r.reason;
+        updateData(apply);
+        return 'ok';
+      },
+      removeMember: async (id) => {
+        const d = dataRef.current;
+        const apply = (cur: Data): Data => ({
+          ...cur,
+          members: (cur.members ?? members).filter((m) => m.id !== id),
+          shifts: (cur.shifts ?? shifts).filter((x) => x.memberId !== id),
+        });
+        if (local(d)) {
+          updateData(apply);
+          return 'ok';
+        }
+        if (!d.team?.adminKey) return 'denied';
+        const r = await api.removeMember({ adminKey: d.team.adminKey }, id);
+        if (!r.ok) return r.reason;
+        updateData(apply);
+        return 'ok';
+      },
       setRole: (role) => updateSettings({ role }),
       setPractice: (practice) => updateSettings({ practice }),
       setLanguage: (language) => {
@@ -206,6 +442,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const d = updateData((cur) => ({
           ...cur,
           mosque: { ...input, id: cur.mosque?.id ?? newId('m'), sample: false },
+          // Leaving the sample masjid: drop the sample week, shifts and people.
+          ...(cur.mosque ? {} : { shifts: null, members: null, days: null }),
           // First setup starts with an empty contact list: Hirasa never invents phone numbers.
           contacts: cur.contacts ?? [],
         }));
@@ -223,13 +461,35 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const d = updateData((cur) => ({ ...cur, contacts: (cur.contacts ?? []).filter((x) => x.id !== id) }));
         if (d.team?.adminKey) await pushMosque(d);
       },
-      joinTeam: async (code) => {
+      joinTeam: async (code, name) => {
         const r = await api.joinTeam(code);
         if (!r.ok) return r.reason;
-        updateData((cur) => ({ ...cur, mosque: r.data.mosque, contacts: r.data.contacts, team: { code } }));
+        const m = await api.addMember(code, name);
+        if (!m.ok) return m.reason;
+        updateData((cur) => ({
+          ...cur,
+          mosque: r.data.mosque,
+          contacts: r.data.contacts,
+          schedule: r.data.schedule,
+          team: { code },
+          me: { id: m.data.member.id, name: m.data.member.name, key: m.data.memberKey },
+          shifts: null,
+          days: null,
+          lessonsSynced: cur.lessonsDone.length === 0,
+        }));
+        refreshTeam();
         return 'ok';
       },
-      leaveTeam: () => updateData((cur) => ({ ...EMPTY, checklist: cur.checklist })),
+      addName: async (name) => {
+        const d = dataRef.current;
+        if (!d.team) return 'denied';
+        const m = await api.addMember(d.team.code, name);
+        if (!m.ok) return m.reason;
+        updateData((cur) => ({ ...cur, me: { id: m.data.member.id, name: m.data.member.name, key: m.data.memberKey }, lessonsSynced: cur.lessonsDone.length === 0 }));
+        refreshTeam();
+        return 'ok';
+      },
+      leaveTeam: () => updateData((cur) => ({ ...EMPTY, checklist: cur.checklist, lessonsDone: cur.lessonsDone })),
       deleteMasjid: async () => {
         const key = dataRef.current.team?.adminKey;
         if (key) {
@@ -262,7 +522,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           return { ...d, checklist: { date: today(), done: done.includes(item) ? done.filter((x) => x !== item) : [...done, item] } };
         }),
     };
-  }, [settings, ready, data, syncState, updateData, syncNow, refreshIncidents, pushMosque]);
+  }, [settings, ready, data, syncState, daysFail, today_, updateData, syncNow, refreshIncidents, refreshTeam, refreshDays, syncReminders, pushMosque]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -9,7 +9,7 @@ import { hashSecret } from './secrets';
 export const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-  'access-control-allow-headers': 'content-type,x-team-code,x-admin-key',
+  'access-control-allow-headers': 'content-type,x-team-code,x-admin-key,x-member-key',
   'access-control-max-age': '86400',
 };
 
@@ -55,4 +55,19 @@ export async function readJson(req: Request): Promise<unknown> {
   } catch {
     return null;
   }
+}
+
+/** A volunteer's own key, made when they add their name. Lets them claim shifts and save lessons. */
+export async function byMemberKey(store: Store, req: Request) {
+  const key = req.headers.get('x-member-key');
+  return key && key.length >= 20 && key.length <= 100 ? store.findMemberByKey(hashSecret(key)) : null;
+}
+
+/** The masjid id for anyone on the team: admin key, member key or team code. */
+export async function teamMosqueId(store: Store, req: Request): Promise<string | null> {
+  const admin = await byAdminKey(store, req);
+  if (admin) return admin.mosque.id;
+  const member = await byMemberKey(store, req);
+  if (member) return member.mosqueId;
+  return (await byTeamCode(store, req))?.mosque.id ?? null;
 }
