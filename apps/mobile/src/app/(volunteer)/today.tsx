@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, coverage, MemberNameSchema, minTap, spacing } from '@hirasa/shared';
-import { AppText, Button, Card, Chip, Chips, Field, Note, Row, Rule, Screen } from '@/components/ui';
+import { AppText, Button, Card, Chip, Chips, Field, Note, Row, Rule, Screen, Tappable } from '@/components/ui';
 import { api } from '@/lib/api';
 import { JoinForm } from '@/components/join-team';
 import { useApp } from '@/lib/app-state';
@@ -138,7 +138,7 @@ function OpenPosts() {
       {/* No services at all means the schedule hasn't loaded (or the masjid has no prayer times yet), not that every post is filled. */}
       {services.length === 0 ? <AppText variant="small">{t('today.noScheduleYet')}</AppText> : open.length === 0 ? <AppText variant="small">{t('today.noOpen')}</AppText> : null}
       {open.map(({ s, c }) => (
-        <Pressable
+        <Tappable
           key={s.id}
           testID={`open-${s.id}`}
           accessibilityRole="button"
@@ -148,7 +148,7 @@ function OpenPosts() {
           <AppText variant="small">
             {dayLabel(s.date, t, i18n.language)} · {clock(s.time, i18n.language)} · {t('schedule.coverage', { filled: c.filled, required: c.required })}
           </AppText>
-        </Pressable>
+        </Tappable>
       ))}
       <Button kind="quiet" icon="calendar-outline" label={t('today.seeAll')} onPress={() => router.push('/week')} />
     </View>
@@ -204,7 +204,7 @@ export default function Today() {
         {CHECKS.map((c) => {
           const done = checklistDone.includes(c);
           return (
-            <Pressable
+            <Tappable
               key={c}
               testID={`check-${c}`}
               accessibilityRole="checkbox"
@@ -213,7 +213,7 @@ export default function Today() {
               style={{ minHeight: minTap + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderBottomWidth: 1, borderColor: colors.border }}>
               <Ionicons name={done ? 'checkbox' : 'square-outline'} size={24} color={colors.text} />
               <AppText style={{ flex: 1, color: done ? colors.textSecondary : colors.text }}>{t(`today.check.${c}`)}</AppText>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>

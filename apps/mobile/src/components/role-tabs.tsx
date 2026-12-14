@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { colors, spacing } from '@hirasa/shared';
 import { HelpNowButton } from './help-now-button';
 import { PracticeBanner } from './practice-banner';
+import { useReducedMotion } from '@/lib/motion';
 import { useFonts } from '@/lib/typography';
 import type { IconName } from './ui';
 
@@ -30,6 +31,7 @@ function SettingsButton() {
 export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
   const { t } = useTranslation();
   const f = useFonts();
+  const reduced = useReducedMotion();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Tabs
@@ -44,6 +46,8 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
           headerShadowVisible: false,
           headerTitleStyle: { color: colors.text, fontFamily: f.body, fontSize: 20 },
           headerRight: () => <SettingsButton />,
+          // Switching tabs slides the page across a little; Reduce Motion: a simple fade.
+          animation: reduced ? 'fade' : 'shift',
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: colors.label,
           tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border, minHeight: 64, paddingTop: 6 },

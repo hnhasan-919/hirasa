@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, LESSONS, REQUIRED_LESSONS, spacing } from '@hirasa/shared';
 import { Tag } from '@/components/schedule-list';
-import { AppText, Note, Row, Screen } from '@/components/ui';
+import { AppText, Note, Row, Screen, Tappable } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 
 /** Short lessons. The required ones must be finished before a first shift. */
@@ -19,12 +19,12 @@ export default function Learn() {
       {LESSONS.map((l, i) => {
         const finished = lessonsDone.includes(l.id);
         return (
-          <Pressable
+          <Tappable
             key={l.id}
             testID={`lesson-${l.id}`}
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/lesson', params: { id: l.id } })}
-            style={({ pressed }) => ({ borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.xs, opacity: pressed ? 0.7 : 1, backgroundColor: colors.surface })}>
+            style={{ borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.xs, backgroundColor: colors.surface }}>
             <Row style={{ flexWrap: 'wrap' }}>
               <AppText variant="label">{String(i + 1).padStart(2, '0')}</AppText>
               {l.required ? <Tag label={t('learn.required')} /> : null}
@@ -38,7 +38,7 @@ export default function Learn() {
             <View>
               <AppText variant="label" style={{ color: finished ? colors.successText : colors.text }}>{finished ? `✓ ${t('learn.done')}` : t('learn.start')}</AppText>
             </View>
-          </Pressable>
+          </Tappable>
         );
       })}
     </Screen>

@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, coverage, minTap, spacing, type Service } from '@hirasa/shared';
 import { useApp } from '@/lib/app-state';
 import { clock, dayLabel, isOver, serviceTitle } from '@/lib/team';
-import { AppText, Button, Note, Row } from './ui';
+import { AppText, Button, Note, Row, Tappable } from './ui';
 
 /** A small outlined label (risk level, "you"). Text, not color alone. */
 export function Tag({ label, strong }: { label: string; strong?: boolean }) {
@@ -23,11 +23,11 @@ function ServiceRow({ s }: { s: Service }) {
   const mine = shifts.some((x) => x.serviceId === s.id && x.memberId === myId);
   const full = c.filled >= c.required;
   return (
-    <Pressable
+    <Tappable
       testID={`service-${s.id}`}
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/service', params: { id: s.id } })}
-      style={({ pressed }) => ({ minHeight: minTap + 16, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1, gap: spacing.xs })}>
+      style={{ minHeight: minTap + 16, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.border, gap: spacing.xs }}>
       <Row>
         <AppText variant="label" style={{ minWidth: 72 }}>{clock(s.time, i18n.language)}</AppText>
         <AppText style={{ flex: 1 }}>{serviceTitle(s, t)}</AppText>
@@ -40,7 +40,7 @@ function ServiceRow({ s }: { s: Service }) {
           {full ? `✓ ${t('schedule.allFilled')}` : t('schedule.coverage', { filled: c.filled, required: c.required })}
         </AppText>
       </Row>
-    </Pressable>
+    </Tappable>
   );
 }
 

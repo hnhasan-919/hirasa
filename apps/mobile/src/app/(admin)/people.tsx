@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable } from 'react-native';
+
 import { useTranslation } from 'react-i18next';
 import { certStatus, colors, localYMD, REQUIRED_LESSONS, spacing, type Member } from '@hirasa/shared';
 import { Tag } from '@/components/schedule-list';
 import { TeamCodeCard } from '@/components/team-code';
-import { AppText, Button, Card, Note, Row, Screen } from '@/components/ui';
+import { AppText, Button, Card, Note, Row, Screen, Tappable } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 
 function MemberRow({ m }: { m: Member }) {
@@ -16,11 +16,11 @@ function MemberRow({ m }: { m: Member }) {
   const ready = done === REQUIRED_LESSONS.length;
   const today = localYMD();
   return (
-    <Pressable
+    <Tappable
       testID={`member-${m.id}`}
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/member', params: { id: m.id } })}
-      style={({ pressed }) => ({ paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.border, gap: spacing.xs, opacity: pressed ? 0.7 : 1 })}>
+      style={{ paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.border, gap: spacing.xs }}>
       <Row>
         <AppText style={{ flex: 1 }}>{m.name}</AppText>
         <AppText variant="label">{t(`people.roles.${m.role}`)}</AppText>
@@ -33,7 +33,7 @@ function MemberRow({ m }: { m: Member }) {
           return <Tag key={c.kind} label={`${st === 'valid' ? '✓' : '!'} ${t(`people.certNames.${c.kind}`)}`} strong={st !== 'valid'} />;
         })}
       </Row>
-    </Pressable>
+    </Tappable>
   );
 }
 

@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, minTap, radius, spacing, type as fontSize } from '@hirasa/shared';
 import { useApp } from '@/lib/app-state';
+import { useEnter, usePressScale } from '@/lib/motion';
 import { useFonts } from '@/lib/typography';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -36,7 +39,8 @@ export function AppText({ style, variant = 'body', align, children, ...rest }: T
 }
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
-  const body = <View style={styles.screenInner}>{children}</View>;
+  const enter = useEnter();
+  const body = <Animated.View style={[styles.screenInner, enter]}>{children}</Animated.View>;
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
       {scroll ? <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>{body}</ScrollView> : body}
@@ -90,39 +94,69 @@ export function Button({
   testID?: string;
 }) {
   const f = useFonts();
+  const { pressed, scale, onPressIn, onPressOut } = usePressScale();
   const palette = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     help: { bg: colors.help, fg: colors.onHelp, border: colors.help },
     quiet: { bg: 'transparent', fg: colors.text, border: colors.text },
   }[kind];
+  // A quick flash while held: filled buttons lighten, outlined ones fill with a soft wash.
+  const flash = pressed ? (kind === 'quiet' ? { backgroundColor: colors.primaryLight } : { opacity: 0.82 }) : null;
   return (
-    <Pressable
+    <AnimatedPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: palette.bg, borderColor: palette.border, opacity: pressed ? 0.8 : 1 }]}>
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={[styles.button, { backgroundColor: palette.bg, borderColor: palette.border }, flash, { transform: [{ scale }] }]}>
       {icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
       <Text maxFontSizeMultiplier={2} style={[styles.buttonText, { color: palette.fg, fontFamily: f.strong }]}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
+  );
+}
+
+/**
+ * A tappable row or tile (menu items, services, lessons, people). While held it flashes a soft wash
+ * and dips very slightly, so every tap feels answered.
+ */
+export function Tappable({
+  style,
+  children,
+  haptic = 'select',
+  ...rest
+}: Omit<ComponentProps<typeof Pressable>, 'style' | 'children'> & { style?: ViewStyle; children: ReactNode; haptic?: 'light' | 'select' | false }) {
+  const { pressed, scale, onPressIn, onPressOut } = usePressScale(haptic);
+  return (
+    <AnimatedPressable
+      {...rest}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={[style, pressed && { backgroundColor: colors.primaryLight }, { transform: [{ scale: scale.interpolate({ inputRange: [0.97, 1], outputRange: [0.99, 1] }) }] }]}>
+      {children}
+    </AnimatedPressable>
   );
 }
 
 /** A large, tappable choice row with an icon (used on the "What's happening?" screen). */
 export function ChoiceCard({ label, icon, onPress, testID, selected }: { label: string; icon: IconName; onPress: () => void; testID?: string; selected?: boolean }) {
+  const { pressed, scale, onPressIn, onPressOut } = usePressScale('select');
   return (
-    <Pressable
+    <AnimatedPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, (selected || pressed) && { backgroundColor: colors.primaryLight, borderColor: colors.text }]}>
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={[styles.choice, (selected || pressed) && { backgroundColor: colors.primaryLight, borderColor: colors.text }, { transform: [{ scale }] }]}>
       <Ionicons name={icon} size={24} color={colors.text} />
       <AppText style={{ flex: 1, fontSize: fontSize.button }}>{label}</AppText>
       {selected ? <Ionicons name="checkmark" size={20} color={colors.text} /> : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -156,18 +190,21 @@ export function Field({ label, help, error, multiline, style, ...rest }: TextInp
 /** Small selectable option, for short lists like entrances. Selected = filled dark, plus a check (not color alone). */
 export function Chip({ label, selected, onPress, testID }: { label: string; selected?: boolean; onPress: () => void; testID?: string }) {
   const f = useFonts();
+  const { pressed, scale, onPressIn, onPressOut } = usePressScale('select');
   return (
-    <Pressable
+    <AnimatedPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={[styles.chip, pressed && !selected && { backgroundColor: colors.primaryLight }, selected && { backgroundColor: colors.primary, borderColor: colors.primary }, { transform: [{ scale }] }]}>
       {selected ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
       <Text maxFontSizeMultiplier={2} style={{ fontFamily: f.body, fontSize: fontSize.small, color: selected ? colors.onPrimary : colors.text }}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

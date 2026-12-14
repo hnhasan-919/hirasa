@@ -11,11 +11,13 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, fonts } from '@hirasa/shared';
 import { AppStateProvider, useApp } from '@/lib/app-state';
+import { useReducedMotion } from '@/lib/motion';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { ready, role, rtl } = useApp();
+  const reduced = useReducedMotion();
   const { t } = useTranslation();
   const [fontsLoaded, fontError] = useFonts({
     Questrial_400Regular,
@@ -33,6 +35,9 @@ function RootNavigator() {
   if (!ready || !fontsReady) return null;
 
   const headerFont = rtl ? fonts.arabic : fonts.body;
+  // New pages slide in from the reading side; pop-up screens rise from the bottom. Reduce Motion: a plain fade.
+  const slide = reduced ? 'fade' : rtl ? 'slide_from_left' : 'slide_from_right';
+  const rise = reduced ? 'fade' : 'slide_from_bottom';
 
   return (
     // `direction` flips rows, padding and the tab order for Arabic, Urdu, Persian and Pashto.
@@ -47,6 +52,7 @@ function RootNavigator() {
             headerTitleStyle: { color: colors.text, fontFamily: headerFont },
             contentStyle: { backgroundColor: colors.background },
             headerBackTitle: t('common.back'),
+            animation: slide,
           }}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -54,7 +60,7 @@ function RootNavigator() {
             <Stack.Screen name="(admin)" options={{ headerShown: false }} />
             <Stack.Screen name="setup" options={{ title: t('setup.title') }} />
             <Stack.Screen name="manage-contacts" options={{ title: t('contacts.title') }} />
-            <Stack.Screen name="contact" options={{ title: t('contacts.editTitle'), presentation: 'modal' }} />
+            <Stack.Screen name="contact" options={{ title: t('contacts.editTitle'), presentation: 'modal', animation: rise }} />
             <Stack.Screen name="schedule-settings" options={{ title: t('schedule.settings') }} />
             <Stack.Screen name="member" options={{ title: t('people.team') }} />
             <Stack.Screen name="readiness" options={{ title: t('readiness.title') }} />
@@ -72,8 +78,8 @@ function RootNavigator() {
           </Stack.Protected>
           <Stack.Screen name="service" options={{ title: t('tabs.schedule') }} />
           <Stack.Screen name="lesson" options={{ title: t('tabs.learn') }} />
-          <Stack.Screen name="help" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="settings" options={{ title: t('common.settings'), presentation: 'modal' }} />
+          <Stack.Screen name="help" options={{ headerShown: false, presentation: 'modal', animation: rise }} />
+          <Stack.Screen name="settings" options={{ title: t('common.settings'), presentation: 'modal', animation: rise }} />
         </Stack>
       </LocaleProvider>
     </View>

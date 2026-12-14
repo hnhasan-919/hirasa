@@ -1,29 +1,35 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, radius, spacing, type as fontSize } from '@hirasa/shared';
 import { useApp } from '@/lib/app-state';
+import { usePressScale } from '@/lib/motion';
 import { useFonts } from '@/lib/typography';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** The calm, always-visible "Help now" button for admins and volunteers. */
 export function HelpNowButton() {
   const { t } = useTranslation();
   const { role, rtl } = useApp();
   const f = useFonts();
+  const { pressed, scale, onPressIn, onPressOut } = usePressScale();
   if (role === 'congregant') return null;
   return (
-    <Pressable
+    <AnimatedPressable
       testID="help-now"
       accessibilityRole="button"
       accessibilityLabel={t('help.button')}
       onPress={() => router.push('/help')}
-      style={({ pressed }) => [styles.fab, rtl ? { left: spacing.md } : { right: spacing.md }, pressed && { opacity: 0.9 }]}>
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={[styles.fab, rtl ? { left: spacing.md } : { right: spacing.md }, pressed && { opacity: 0.88 }, { transform: [{ scale }] }]}>
       <Ionicons name="hand-left-outline" size={22} color={colors.onHelp} />
       <Text maxFontSizeMultiplier={1.6} style={[styles.label, { fontFamily: f.strong }]}>
         {t('help.button')}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
