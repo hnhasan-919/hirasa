@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as createMosque, PUT as updateMosque } from '@/app/api/mosques/route';
 import { GET as getTeam } from '@/app/api/team/route';
 import { POST as emailReport } from '@/app/api/incidents/[id]/email/route';
+import { parseFrom } from './email';
 import { memoryStore, setStore } from './store';
 
 // A fictional masjid; example.org addresses are reserved for examples.
@@ -24,8 +25,10 @@ beforeEach(() => {
   setStore(memoryStore());
   sent.mockReset();
   vi.stubEnv('RESEND_API_KEY', 'test-key');
+  vi.stubEnv('BREVO_API_KEY', '');
+  vi.stubEnv('EMAIL_FROM', '');
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
-    sent(url, JSON.parse(String(init.body)));
+    sent(url, JSON.parse(String(init.body)), init.headers);
     return new Response('{}', { status: 200 });
   }));
 });
@@ -75,4 +78,40 @@ describe('emailing incident reports', () => {
     expect((await emailReport(req('POST', report({ pdf: btoa('<html>not a pdf</html>') }), { 'x-admin-key': adminKey }), ctx('inc-1'))).status).toBe(400);
     expect((await createMosque(req('POST', { mosque: mosqueInput, contacts: [], adminEmail: 'not-an-email' }))).status).toBe(400);
   });
+
+  it('with a Brevo key, sends through Brevo from the verified sender', async () => {
+    vi.stubEnv('BREVO_API_KEY', 'brevo-test-key');
+    vi.stubEnv('EMAIL_FROM', 'Hirasa Reports <reports.hirasa@example.org>');
+    const { adminKey } = await register('admin@example.org');
+    expect(await (await emailReport(req('POST', report(), { 'x-admin-key': adminKey }), ctx('inc-9'))).json()).toEqual({ sent: true });
+    const [url, body, headers] = sent.mock.calls[0];
+    expect(url).toBe('https://api.brevo.com/v3/smtp/email');
+    expect(headers).toMatchObject({ 'api-key': 'brevo-test-key' });
+    expect(body).toMatchObject({
+      sender: { name: 'Hirasa Reports', email: 'reports.hirasa@example.org' },
+      to: [{ email: 'admin@example.org' }],
+      subject: 'Incident report: Masjid An-Noor',
+      attachment: [{ name: 'hirasa-inc-9.pdf', content: PDF }],
+    });
+  });
+
+  it('Brevo without a sender address counts as not set up, and sends nothing', async () => {
+    vi.stubEnv('BREVO_API_KEY', 'brevo-test-key');
+    const { adminKey } = await register('admin@example.org');
+    expect(await (await emailReport(req('POST', report(), { 'x-admin-key': adminKey }), ctx('inc-1'))).json()).toEqual({ sent: false, reason: 'emailNotSetUp' });
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('a refused send is reported as a server problem', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+    const { adminKey } = await register('admin@example.org');
+    expect((await emailReport(req('POST', report(), { 'x-admin-key': adminKey }), ctx('inc-1'))).status).toBe(502);
+  });
+});
+
+it('reads sender addresses with or without a name', () => {
+  expect(parseFrom('Hirasa <a.b@example.org>')).toEqual({ name: 'Hirasa', email: 'a.b@example.org' });
+  expect(parseFrom('a.b@example.org')).toEqual({ email: 'a.b@example.org' });
+  expect(parseFrom('')).toBeNull();
+  expect(parseFrom('not an address')).toBeNull();
 });
