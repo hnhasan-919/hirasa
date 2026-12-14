@@ -65,6 +65,12 @@
         "projectId": "ef16edaf-a38b-4074-bf4f-132ea47223d1"
       }
     },
-    "owner": "hnhasan.919"
+    "owner": "hnhasan.919",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ef16edaf-a38b-4074-bf4f-132ea47223d1"
+    }
   }
 }
