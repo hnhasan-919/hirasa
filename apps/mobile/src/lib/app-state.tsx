@@ -23,6 +23,7 @@ import {
   type Service,
   type Shift,
   type Incident,
+  type IncidentPatch,
   type IncidentStatus,
   type LanguageCode,
   type Mosque,
@@ -148,6 +149,8 @@ type AppState = Settings & {
   syncNow(): Promise<void>;
   refreshIncidents(): Promise<void>;
   setIncidentStatus(id: string, status: IncidentStatus): Promise<void>;
+  /** Admin: edit what happened, where, or the write-up. Saved on the phone first, then sent. */
+  updateIncident(id: string, patch: IncidentPatch): Promise<void>;
   setPost(p: string | null): void;
   toggleChecklist(item: string): void;
 };
@@ -544,16 +547,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
       syncNow,
       refreshIncidents,
-      setIncidentStatus: async (id, status) => {
-        updateData((cur) => ({
-          ...cur,
-          incidents: cur.incidents.map((i) => (i.id === id ? { ...i, status } : i)),
-          remoteIncidents: cur.remoteIncidents.map((i) => (i.id === id ? { ...i, status } : i)),
-        }));
+      setIncidentStatus: (id, status) => self.updateIncident(id, { status }),
+      updateIncident: async (id, patch) => {
+        const apply = <T extends Incident>(i: T): T => {
+          if (i.id !== id) return i;
+          const { entrance, ...rest } = patch;
+          const next = { ...i, ...rest };
+          if (entrance !== undefined) next.entrance = entrance ?? undefined;
+          return next;
+        };
+        updateData((cur) => ({ ...cur, incidents: cur.incidents.map(apply), remoteIncidents: cur.remoteIncidents.map(apply) }));
         const key = dataRef.current.team?.adminKey;
-        const isRemote = dataRef.current.remoteIncidents.some((i) => i.id === id);
-        if (key && isRemote) {
-          const r = await api.setIncidentStatus({ adminKey: key }, id, status);
+        const local = dataRef.current.incidents.find((i) => i.id === id);
+        const onServer = dataRef.current.remoteIncidents.some((i) => i.id === id) || !!local?.synced;
+        // A record still waiting to upload carries the change with it; practice records never leave the phone.
+        if (key && onServer && !local?.practice) {
+          const r = await api.updateIncident({ adminKey: key }, id, patch);
           if (!r.ok) setSyncState(r.reason);
         }
       },

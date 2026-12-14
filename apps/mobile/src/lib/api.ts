@@ -13,7 +13,7 @@ import {
   type Cert,
   type Contact,
   type Incident,
-  type IncidentStatus,
+  type IncidentPatch,
   type IncidentUpload,
   type LessonId,
   type MemberRole,
@@ -89,8 +89,8 @@ export const api = {
   deleteMosque: (auth: Auth) => call('/api/mosques', { method: 'DELETE', auth }, () => true as const),
   uploadIncident: (auth: Auth, incident: IncidentUpload) => call('/api/incidents', { method: 'POST', auth, body: incident }, () => true as const),
   listIncidents: (auth: Auth) => call('/api/incidents', { auth }, (j) => z.object({ incidents: z.array(IncidentSchema) }).parse(j).incidents),
-  setIncidentStatus: (auth: Auth, id: string, status: IncidentStatus) =>
-    call(`/api/incidents/${encodeURIComponent(id)}`, { method: 'PATCH', auth, body: { status } }, () => true as const),
+  updateIncident: (auth: Auth, id: string, patch: IncidentPatch) =>
+    call(`/api/incidents/${encodeURIComponent(id)}`, { method: 'PATCH', auth, body: patch }, () => true as const),
   addMember: (teamCode: string, name: string) =>
     call('/api/members', { method: 'POST', auth: { teamCode }, body: { name } }, (j) => z.object({ member: MemberSchema, memberKey: z.string() }).parse(j)),
   listMembers: (auth: Auth) => call('/api/members', { auth }, (j) => z.object({ members: z.array(MemberSchema) }).parse(j).members),

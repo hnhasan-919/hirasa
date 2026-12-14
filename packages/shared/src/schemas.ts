@@ -65,6 +65,37 @@ export function incidentTypeForReport(kind: ReportKind): IncidentType {
 export const IncidentStatusSchema = z.enum(['open', 'resolved']);
 export type IncidentStatus = z.infer<typeof IncidentStatusSchema>;
 
+/** Police involvement, for the write-up. */
+export const PoliceStatusSchema = z.enum(['notCalled', 'called', 'came']);
+export type PoliceStatus = z.infer<typeof PoliceStatusSchema>;
+export const POLICE_STATUSES = PoliceStatusSchema.options;
+
+/**
+ * The admin's write-up after things are calm. Every field is optional so it can be filled in over days.
+ * Like the description, it records roles and actions — never what someone looks like.
+ */
+export const IncidentWriteUpSchema = z.object({
+  /** Roles and names of our own people (volunteers, imam, witnesses who agreed). */
+  people: z.string().max(1000).default(''),
+  /** What our team did, in order. */
+  actions: z.string().max(2000).default(''),
+  police: PoliceStatusSchema.optional(),
+  policeReport: z.string().max(60).default(''),
+  injuries: z.string().max(500).default(''),
+  damage: z.string().max(500).default(''),
+  /** What still needs doing (repairs, a talk with the board, a new post). */
+  followUp: z.string().max(1000).default(''),
+  writtenBy: z.string().max(60).default(''),
+  updatedAt: z.string().optional(),
+});
+export type IncidentWriteUp = z.infer<typeof IncidentWriteUpSchema>;
+
+/** True once anything in the write-up has been filled in. */
+export function hasWriteUp(w: IncidentWriteUp | undefined): boolean {
+  if (!w) return false;
+  return !!(w.people || w.actions || w.police || w.policeReport || w.injuries || w.damage || w.followUp || w.writtenBy);
+}
+
 export const IncidentSchema = z.object({
   /** Made on the phone, so a report saved offline keeps the same id when it syncs (no duplicates). */
   id: z.string().min(8).max(64),
@@ -80,8 +111,22 @@ export const IncidentSchema = z.object({
   status: IncidentStatusSchema.default('open'),
   createdAt: z.string(),
   practice: z.boolean(),
+  writeUp: IncidentWriteUpSchema.optional(),
 });
 export type Incident = z.infer<typeof IncidentSchema>;
+
+/** What the admin can change on a record afterwards. */
+export const IncidentPatchSchema = z
+  .object({
+    status: IncidentStatusSchema,
+    description: z.string().max(2000),
+    /** null clears it. */
+    entrance: z.string().max(60).nullable(),
+    writeUp: IncidentWriteUpSchema,
+  })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, 'Nothing to change.');
+export type IncidentPatch = z.infer<typeof IncidentPatchSchema>;
 
 /** What a phone sends to the server. Practice records are never sent, so practice must be false. */
 export const IncidentUploadSchema = IncidentSchema.omit({ mosqueId: true, status: true }).extend({

@@ -61,6 +61,7 @@ function RootNavigator() {
             <Stack.Screen name="assessment" options={{ title: t('assessment.title') }} />
             <Stack.Screen name="grant" options={{ title: t('grant.title') }} />
             <Stack.Screen name="teach" options={{ title: t('teach.title') }} />
+            <Stack.Screen name="incident" options={{ title: t('incident.title') }} />
           </Stack.Protected>
           <Stack.Protected guard={role === 'volunteer'}>
             <Stack.Screen name="(volunteer)" options={{ headerShown: false }} />

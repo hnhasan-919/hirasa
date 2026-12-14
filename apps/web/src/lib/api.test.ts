@@ -117,6 +117,25 @@ describe('incidents', () => {
     const log = await (await listIncidents(req('GET', undefined, { 'x-admin-key': adminKey }))).json();
     expect(log.incidents[0].status).toBe('resolved');
   });
+
+  it('the admin can write up an incident afterwards; volunteers cannot', async () => {
+    const { teamCode, adminKey } = await register();
+    const r = report({ source: 'help', description: '' });
+    await postIncident(req('POST', r, { 'x-team-code': teamCode }));
+    const patch = {
+      description: 'Smoke from the kitchen during Isha.',
+      entrance: null,
+      writeUp: { people: 'Volunteer at the main door; the imam', actions: 'Cleared the hall, called 911.', police: 'came', policeReport: 'R-123', writtenBy: 'Admin' },
+    };
+    expect((await patchIncident(req('PATCH', patch, { 'x-team-code': teamCode }), ctx(r.id))).status).toBe(403);
+    expect((await patchIncident(req('PATCH', {}, { 'x-admin-key': adminKey }), ctx(r.id))).status).toBe(400);
+    expect((await patchIncident(req('PATCH', patch, { 'x-admin-key': adminKey }), ctx(r.id))).status).toBe(200);
+    const [i] = (await (await listIncidents(req('GET', undefined, { 'x-admin-key': adminKey }))).json()).incidents;
+    expect(i.description).toBe(patch.description);
+    expect(i.entrance).toBeUndefined();
+    expect(i.writeUp).toMatchObject({ police: 'came', policeReport: 'R-123', actions: 'Cleared the hall, called 911.', injuries: '' });
+    expect(i.status).toBe('open');
+  });
 });
 
 it('without a database in production, the API says so calmly (503)', async () => {

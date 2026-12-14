@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { colors, IncidentTypeSchema, type Contact } from '@hirasa/shared';
 import { PracticeBanner } from '@/components/practice-banner';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, Chip, Chips, Field, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { callContact } from '@/lib/dialer';
 
@@ -13,9 +13,12 @@ export default function NextCalls() {
   const { t, i18n } = useTranslation();
   const params = useLocalSearchParams<{ type?: string }>();
   const type = IncidentTypeSchema.catch('suspicious').parse(params.type);
-  const { contacts, practice, addIncident } = useApp();
+  const { contacts, practice, addIncident, mosque } = useApp();
   const [note, setNote] = useState<string | null>(null);
   const [recorded, setRecorded] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [details, setDetails] = useState('');
+  const [where, setWhere] = useState<string | null>(null);
 
   const reach = async (c: Contact) => {
     if (c.phone) {
@@ -57,15 +60,36 @@ export default function NextCalls() {
             <AppText style={{ color: colors.successText }}>{t('next.recordStarted')}</AppText>
             <Button label={t('common.done')} onPress={() => router.dismissTo('/')} />
           </>
+        ) : writing ? (
+          <Card>
+            <AppText variant="heading">{t('next.startRecord')}</AppText>
+            <Field
+              testID="record-details"
+              label={t('incident.whatHappened')}
+              help={t('next.recordHint')}
+              value={details}
+              onChangeText={setDetails}
+              multiline
+              maxLength={2000}
+            />
+            <AppText variant="label">{t('incident.where')}</AppText>
+            <Chips>
+              {mosque.entrances.map((e) => (
+                <Chip key={e} label={e} selected={where === e} onPress={() => setWhere(where === e ? null : e)} />
+              ))}
+            </Chips>
+            <Button
+              testID="record-save"
+              icon="save-outline"
+              label={t('next.saveRecord')}
+              onPress={() => {
+                addIncident({ type, description: details.trim(), entrance: where ?? undefined, practice });
+                setRecorded(true);
+              }}
+            />
+          </Card>
         ) : (
-          <Button
-            icon="document-text-outline"
-            label={t('next.startRecord')}
-            onPress={() => {
-              addIncident({ type, description: '', practice });
-              setRecorded(true);
-            }}
-          />
+          <Button testID="record-start" icon="document-text-outline" label={t('next.startRecord')} onPress={() => setWriting(true)} />
         )}
       </Screen>
     </>

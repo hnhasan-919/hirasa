@@ -1,10 +1,12 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, spacing } from '@hirasa/shared';
+import { colors, hasWriteUp, spacing } from '@hirasa/shared';
 import { SyncNote } from '@/components/sync-note';
 import { AppText, Button, Card, Chip, Chips, Note, Row, Screen } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
+import { incidentTitle } from '@/lib/incident-pdf';
 import type { LocalIncident } from '@/lib/sync';
 
 function Tag({ label, icon }: { label: string; icon?: string }) {
@@ -18,7 +20,7 @@ function Tag({ label, icon }: { label: string; icon?: string }) {
 function IncidentCard({ i }: { i: LocalIncident }) {
   const { t, i18n } = useTranslation();
   const { setIncidentStatus } = useApp();
-  const title = i.reportKind ? t(`report.kinds.${i.reportKind}`) : t(`help.types.${i.type}`);
+  const title = incidentTitle(i, t);
   return (
     <Card>
       <Row style={{ flexWrap: 'wrap' }}>
@@ -26,6 +28,7 @@ function IncidentCard({ i }: { i: LocalIncident }) {
         {i.practice ? <Tag label={t('incidents.practice')} /> : null}
         {!i.practice && !i.synced ? <Tag label={t('incidents.notSent')} /> : null}
         {i.status === 'resolved' ? <Tag label={`✓ ${t('incidents.resolved')}`} /> : null}
+        <Tag label={hasWriteUp(i.writeUp) ? t('incident.writtenUp') : t('incident.needsWriteUp')} />
       </Row>
       <AppText variant="heading">{title}</AppText>
       <AppText variant="small">
@@ -33,6 +36,12 @@ function IncidentCard({ i }: { i: LocalIncident }) {
         {i.entrance ? ` · ${t('incidents.at', { place: i.entrance })}` : ''}
       </AppText>
       {i.description ? <AppText>{i.description}</AppText> : null}
+      <Button
+        testID={`incident-open-${i.id}`}
+        icon="document-text-outline"
+        label={t('incident.openRecord')}
+        onPress={() => router.push({ pathname: '/incident', params: { id: i.id } })}
+      />
       <Button
         kind="quiet"
         icon={i.status === 'open' ? 'checkmark-done-outline' : 'refresh-outline'}

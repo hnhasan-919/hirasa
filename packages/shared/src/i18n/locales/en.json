@@ -93,7 +93,9 @@
     "startRecord": "Start an incident record",
     "recordStarted": "Incident record started.",
     "fire": "Fire department (non-emergency)",
-    "other": "Other"
+    "other": "Other",
+    "recordHint": "Optional. Your admin can add the full write-up later.",
+    "saveRecord": "Save record"
   },
   "roles": {
     "admin": "Admin",
@@ -807,5 +809,60 @@
     "another": "Teach another lesson",
     "credit": "Count it as done ({{count}} chosen)",
     "done": "Done. The lesson now counts for everyone you chose ({{count}})."
+  },
+  "incident": {
+    "title": "Incident",
+    "notFound": "This record isn't on this phone. Go back and refresh the log.",
+    "practiceNote": "Practice record. It stays on this phone and is never sent.",
+    "whatHappened": "What happened",
+    "appearanceNote": "Write what people did and when. Not what they look like, their race, or their clothes.",
+    "where": "Where",
+    "notRecorded": "Not recorded",
+    "writeUp": "Write-up",
+    "writeUpHint": "Fill this in once things are calm. You can come back and add more later.",
+    "people": "Who was involved",
+    "peopleHint": "Our volunteers, the imam, and anyone who helped. Roles are enough.",
+    "actions": "What our team did",
+    "actionsHint": "In order, with times if you know them.",
+    "police": "Police",
+    "policeStatus": {
+      "notCalled": "Not called",
+      "called": "Called",
+      "came": "Came to the masjid"
+    },
+    "policeReport": "Police report number",
+    "injuries": "Anyone hurt?",
+    "injuriesHint": "Leave blank if no one was hurt.",
+    "damage": "Damage, or anything taken",
+    "followUp": "What still needs doing",
+    "writtenBy": "Written by",
+    "save": "Save",
+    "saved": "Saved.",
+    "writtenUp": "Written up",
+    "needsWriteUp": "Needs write-up",
+    "openRecord": "Open and write up",
+    "export": "Export",
+    "exportHint": "Make a PDF for the masjid's records. You choose who it goes to.",
+    "emailPdf": "Email as PDF",
+    "sharePdf": "Save or share PDF",
+    "printPdf": "Print or save as PDF",
+    "noMail": "No mail app is set up on this phone. Use Save or share instead.",
+    "exportFailed": "Couldn't make the PDF. Try again.",
+    "emailSubject": "Incident report: {{masjid}}, {{date}}",
+    "emailBody": "The incident report is attached as a PDF.",
+    "pdf": {
+      "heading": "Incident report",
+      "summary": "Summary",
+      "what": "What",
+      "when": "When",
+      "source": "Recorded from",
+      "status": "Status",
+      "recordId": "Record ID",
+      "lastUpdated": "Last updated",
+      "signature": "Signature",
+      "blank": "Not filled in",
+      "practiceStamp": "PRACTICE RECORD. This is not a real incident.",
+      "footer": "Made with Hirasa on {{date}}. Keep this with the masjid's records."
+    }
   }
 }

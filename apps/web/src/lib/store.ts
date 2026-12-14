@@ -7,7 +7,7 @@ import {
   type Cert,
   type Contact,
   type Incident,
-  type IncidentStatus,
+  type IncidentPatch,
   type IncidentUpload,
   type LessonId,
   type Member,
@@ -36,7 +36,8 @@ export interface Store {
   /** Same id twice is ignored, so a phone can safely retry after a bad connection. */
   addIncident(mosqueId: string, i: IncidentUpload): Promise<{ created: boolean }>;
   listIncidents(mosqueId: string, limit?: number): Promise<Incident[]>;
-  setIncidentStatus(mosqueId: string, id: string, status: IncidentStatus): Promise<boolean>;
+  /** false if the incident isn't in this masjid. */
+  updateIncident(mosqueId: string, id: string, patch: IncidentPatch): Promise<boolean>;
   updateSchedule(mosqueId: string, s: ScheduleSettings): Promise<void>;
 
   createMember(mosqueId: string, m: Member, keyHash: string): Promise<void>;
@@ -108,6 +109,8 @@ export const SCHEMA_SQL = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (mosque_id, service_id, post)
   )`,
+  // Incident write-ups
+  `ALTER TABLE incidents ADD COLUMN IF NOT EXISTS write_up JSONB`,
 ];
 
 const ContactList = z.array(ContactSchema);
@@ -137,6 +140,7 @@ function rowToIncident(r: Row): Incident {
     status: r.status,
     createdAt: iso(r.created_at),
     practice: false,
+    writeUp: r.write_up ? jsonCol(r.write_up) : undefined,
   });
 }
 
@@ -170,9 +174,9 @@ export function postgresStore(q: Query): Store {
     async addIncident(mosqueId, i) {
       await ensure();
       const rows = await q(
-        `INSERT INTO incidents (id, mosque_id, type, source, report_kind, channel, description, entrance, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING RETURNING id`,
-        [i.id, mosqueId, i.type, i.source, i.reportKind ?? null, i.channel ?? null, i.description, i.entrance ?? null, i.createdAt],
+        `INSERT INTO incidents (id, mosque_id, type, source, report_kind, channel, description, entrance, created_at, write_up)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (id) DO NOTHING RETURNING id`,
+        [i.id, mosqueId, i.type, i.source, i.reportKind ?? null, i.channel ?? null, i.description, i.entrance ?? null, i.createdAt, i.writeUp ? JSON.stringify(i.writeUp) : null],
       );
       return { created: rows.length > 0 };
     },
@@ -181,9 +185,20 @@ export function postgresStore(q: Query): Store {
       const rows = await q(`SELECT * FROM incidents WHERE mosque_id = $1 ORDER BY created_at DESC LIMIT $2`, [mosqueId, limit]);
       return rows.map(rowToIncident);
     },
-    async setIncidentStatus(mosqueId, id, status) {
+    async updateIncident(mosqueId, id, patch) {
       await ensure();
-      const rows = await q(`UPDATE incidents SET status = $3 WHERE id = $2 AND mosque_id = $1 RETURNING id`, [mosqueId, id, status]);
+      const sets: string[] = [];
+      const params: unknown[] = [mosqueId, id];
+      const set = (col: string, v: unknown) => {
+        params.push(v);
+        sets.push(`${col} = $${params.length}`);
+      };
+      if (patch.status !== undefined) set('status', patch.status);
+      if (patch.description !== undefined) set('description', patch.description);
+      if (patch.entrance !== undefined) set('entrance', patch.entrance);
+      if (patch.writeUp !== undefined) set('write_up', JSON.stringify(patch.writeUp));
+      if (!sets.length) return false;
+      const rows = await q(`UPDATE incidents SET ${sets.join(', ')} WHERE id = $2 AND mosque_id = $1 RETURNING id`, params);
       return rows.length > 0;
     },
     async deleteMosque(id) {
@@ -300,10 +315,13 @@ export function memoryStore(): Store {
     async listIncidents(mosqueId, limit = 200) {
       return [...incidents.values()].filter((i) => i.mosqueId === mosqueId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
     },
-    async setIncidentStatus(mosqueId, id, status) {
+    async updateIncident(mosqueId, id, patch) {
       const i = incidents.get(id);
       if (!i || i.mosqueId !== mosqueId) return false;
-      incidents.set(id, { ...i, status });
+      const { entrance, ...rest } = patch;
+      const next: Incident = { ...i, ...rest };
+      if (entrance !== undefined) next.entrance = entrance ?? undefined;
+      incidents.set(id, next);
       return true;
     },
     async deleteMosque(id) {

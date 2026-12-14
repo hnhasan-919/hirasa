@@ -24,9 +24,11 @@ it('Postgres store: create, find, report, dedupe, resolve', async () => {
   expect(list).toHaveLength(1);
   expect(list[0]).toMatchObject({ id: inc.id, reportKind: 'item', status: 'open', createdAt: inc.createdAt });
 
-  expect(await store.setIncidentStatus('other', inc.id, 'resolved')).toBe(false);
-  expect(await store.setIncidentStatus('m-test', inc.id, 'resolved')).toBe(true);
+  expect(await store.updateIncident('other', inc.id, { status: 'resolved' })).toBe(false);
+  expect(await store.updateIncident('m-test', inc.id, { status: 'resolved' })).toBe(true);
   expect((await store.listIncidents('m-test'))[0].status).toBe('resolved');
+  expect(await store.updateIncident('m-test', inc.id, { description: 'Updated', entrance: null, writeUp: { people: '', actions: 'Moved the bag', policeReport: '', injuries: '', damage: '', followUp: '', writtenBy: 'A', police: 'called' } })).toBe(true);
+  expect((await store.listIncidents('m-test'))[0]).toMatchObject({ status: 'resolved', description: 'Updated', entrance: undefined, writeUp: { police: 'called', actions: 'Moved the bag' } });
 
   await store.updateMosque('m-test', { ...mosque, name: 'Renamed' }, []);
   expect((await store.findByTeamCode('team-hash'))?.mosque.name).toBe('Renamed');
