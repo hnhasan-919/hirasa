@@ -79,12 +79,17 @@ export const api = {
   /** Setup: phone, address and website for the suggestions the admin confirmed. */
   contactDetails: (auth: Auth, items: Suggestion[]) =>
     call('/api/onboarding/contact-details', { method: 'POST', auth, body: { items }, timeoutMs: 60000 }, (j) => z.object({ details: z.array(ContactDetailsSchema) }).parse(j).details),
-  registerMosque: (mosque: MosqueInput, contacts: Contact[]) =>
-    call('/api/mosques', { method: 'POST', body: { mosque, contacts } }, (j) =>
+  registerMosque: (mosque: MosqueInput, contacts: Contact[], adminEmail?: string) =>
+    call('/api/mosques', { method: 'POST', body: { mosque, contacts, adminEmail } }, (j) =>
       z.object({ mosque: MosqueSchema, teamCode: z.string(), adminKey: z.string() }).parse(j),
     ),
-  updateMosque: (auth: Auth, mosque: MosqueInput, contacts: Contact[]) =>
-    call('/api/mosques', { method: 'PUT', auth, body: { mosque, contacts } }, () => true as const),
+  updateMosque: (auth: Auth, mosque: MosqueInput, contacts: Contact[], adminEmail?: string) =>
+    call('/api/mosques', { method: 'PUT', auth, body: { mosque, contacts, adminEmail } }, () => true as const),
+  /** The server sends it to the admin email saved at setup — never to an address from the phone. */
+  emailIncident: (auth: Auth, id: string, report: { pdf: string; subject: string; text: string }) =>
+    call(`/api/incidents/${encodeURIComponent(id)}/email`, { method: 'POST', auth, body: report, timeoutMs: 30000 }, (j) =>
+      z.object({ sent: z.boolean(), reason: z.enum(['noEmail', 'emailNotSetUp']).optional() }).parse(j),
+    ),
   joinTeam: (teamCode: string) => call('/api/team', { auth: { teamCode } }, (j) => TeamResponse.parse(j)),
   deleteMosque: (auth: Auth) => call('/api/mosques', { method: 'DELETE', auth }, () => true as const),
   uploadIncident: (auth: Auth, incident: IncidentUpload) => call('/api/incidents', { method: 'POST', auth, body: incident }, () => true as const),

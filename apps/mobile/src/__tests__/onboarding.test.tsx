@@ -66,6 +66,7 @@ async function details() {
   await fireEvent.changeText(screen.getByTestId('setup-name'), 'Test Masjid');
   await fireEvent.changeText(screen.getByTestId('setup-address'), '1 Example Road, Testville');
   await fireEvent.changeText(screen.getByTestId('setup-entrance'), 'Front door');
+  await fireEvent.changeText(screen.getByTestId('setup-email'), 'admin@example.org');
   await fireEvent.press(screen.getByTestId('setup-save'));
   await fireEvent.press(await screen.findByTestId('setup-next'));
   expect(await screen.findByText(/^Step 2 of 4$/i)).toBeTruthy();

@@ -61,6 +61,7 @@ it('setup starts empty, saves on the phone when the server is not ready, and nev
   await fireEvent.changeText(screen.getByTestId('setup-name'), 'Test Masjid');
   await fireEvent.changeText(screen.getByTestId('setup-address'), '1 Example Road, Testville');
   await fireEvent.changeText(screen.getByTestId('setup-entrance'), 'Front door');
+  await fireEvent.changeText(screen.getByTestId('setup-email'), 'admin@example.org');
   await fireEvent.press(screen.getByTestId('setup-save'));
 
   expect(await screen.findByText('Saved on this phone. Team sharing turns on once the Hirasa server is set up.')).toBeTruthy();
@@ -83,6 +84,7 @@ async function setUpRealMasjid() {
   await fireEvent.changeText(await screen.findByTestId('setup-name'), 'Test Masjid');
   await fireEvent.changeText(screen.getByTestId('setup-address'), '1 Example Road, Testville');
   await fireEvent.changeText(screen.getByTestId('setup-entrance'), 'Front door');
+  await fireEvent.changeText(screen.getByTestId('setup-email'), 'admin@example.org');
   await fireEvent.press(screen.getByTestId('setup-save'));
   expect(await screen.findByText('Shared with your team.')).toBeTruthy();
   expect(probe().usingSample).toBe(false);

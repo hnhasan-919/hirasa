@@ -48,6 +48,12 @@ export const MosqueSchema = z.object({
 });
 export type Mosque = z.infer<typeof MosqueSchema>;
 
+/**
+ * The admin's own email. Incident reports are emailed here and nowhere else.
+ * Kept apart from the masjid profile so volunteers never receive it.
+ */
+export const AdminEmailSchema = z.email().trim().toLowerCase().max(200);
+
 /** What an admin fills in during setup (the server assigns the id). */
 export const MosqueInputSchema = MosqueSchema.omit({ id: true, sample: true });
 export type MosqueInput = z.infer<typeof MosqueInputSchema>;

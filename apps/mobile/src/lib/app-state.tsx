@@ -65,6 +65,8 @@ type Data = {
   lessonsSynced: boolean;
   /** Phase 4 (admin): the security self-assessment. Kept on the admin's phone. */
   assessment: Assessment;
+  /** The admin's own email, where incident reports are sent. Only on the admin's phone. */
+  adminEmail: string | null;
 };
 
 const EMPTY: Data = {
@@ -83,12 +85,14 @@ const EMPTY: Data = {
   lessonsDone: [],
   lessonsSynced: true,
   assessment: { answers: {} },
+  adminEmail: null,
 };
 
 export type SyncState = 'idle' | 'syncing' | 'synced' | Fail;
 export type SetupResult = { saved: true; shared: 'yes' | Fail };
 export type ClaimResult = 'ok' | Fail | 'lessons' | 'noName' | 'noTeam';
 export type DaysState = 'loading' | 'ready' | Fail;
+export type EmailResult = 'sent' | 'noEmail' | 'emailNotSetUp' | 'noTeam' | Fail;
 
 type AppState = Settings & {
   ready: boolean;
@@ -110,7 +114,11 @@ type AppState = Settings & {
   /** Marks the first-launch welcome as done, with the role the person chose. */
   finishWelcome(r: Role): void;
   addIncident(i: Omit<Incident, 'id' | 'createdAt' | 'mosqueId' | 'status' | 'source'> & Partial<Pick<Incident, 'source'>>): LocalIncident;
-  saveSetup(m: MosqueInput): Promise<SetupResult>;
+  /** adminEmail: undefined keeps the one already saved. */
+  saveSetup(m: MosqueInput, adminEmail?: string): Promise<SetupResult>;
+  adminEmail: string | null;
+  /** Admin: email an incident report PDF (base64) to the admin email. */
+  emailIncident(id: string, report: { pdf: string; subject: string; text: string }): Promise<EmailResult>;
   saveContact(c: Contact): Promise<void>;
   /** Adds several contacts at once (setup), sending them to the server in one go. */
   addContacts(list: Contact[]): Promise<'yes' | Fail>;
@@ -291,11 +299,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!d.mosque) return 'invalid';
     const { id: _id, sample: _s, ...input } = d.mosque;
     const contacts = d.contacts ?? [];
+    const email = d.adminEmail ?? undefined;
     if (d.team?.adminKey) {
-      const r = await api.updateMosque({ adminKey: d.team.adminKey }, input, contacts);
+      const r = await api.updateMosque({ adminKey: d.team.adminKey }, input, contacts, email);
       return r.ok ? 'yes' : r.reason;
     }
-    const r = await api.registerMosque(input, contacts);
+    const r = await api.registerMosque(input, contacts, email);
     if (!r.ok) return r.reason;
     updateData((cur) => ({ ...cur, mosque: { ...cur.mosque!, id: r.data.mosque.id }, team: { code: r.data.teamCode, adminKey: r.data.adminKey } }));
     return 'yes';
@@ -478,9 +487,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (!incident.practice) syncNow();
         return incident;
       },
-      saveSetup: async (input) => {
+      saveSetup: async (input, adminEmail) => {
         const d = updateData((cur) => ({
           ...cur,
+          adminEmail: adminEmail ?? cur.adminEmail ?? null,
           mosque: { ...input, id: cur.mosque?.id ?? newId('m'), sample: false },
           // Leaving the sample masjid: drop the sample week, shifts and people.
           ...(cur.mosque ? {} : { shifts: null, members: null, days: null }),
@@ -502,6 +512,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return d.team?.adminKey ? pushMosque(d) : 'notSetUp';
       },
       adminKey: data.team?.adminKey ?? null,
+      adminEmail: data.adminEmail ?? null,
+      emailIncident: async (id, report) => {
+        const send = () => {
+          const key = dataRef.current.team?.adminKey;
+          return key ? api.emailIncident({ adminKey: key }, id, report) : null;
+        };
+        let r = await send();
+        if (!r) return 'noTeam';
+        // The server may not have the email yet (an older setup, or it was saved offline): send it, then try once more.
+        if (r.ok && r.data.reason === 'noEmail' && dataRef.current.adminEmail) {
+          const pushed = await pushMosque(dataRef.current);
+          if (pushed !== 'yes') return pushed;
+          r = (await send())!;
+        }
+        if (!r.ok) return r.reason;
+        return r.data.sent ? 'sent' : (r.data.reason ?? 'server');
+      },
       removeContact: async (id) => {
         const d = updateData((cur) => ({ ...cur, contacts: (cur.contacts ?? []).filter((x) => x.id !== id) }));
         if (d.team?.adminKey) await pushMosque(d);

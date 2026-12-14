@@ -33,6 +33,9 @@ export interface Store {
   findByTeamCode(hash: string): Promise<Found | null>;
   findByAdminKey(hash: string): Promise<Found | null>;
   updateMosque(id: string, m: MosqueInput, contacts: Contact[]): Promise<void>;
+  /** The admin's email for incident reports. Never part of what volunteers receive. */
+  setAdminEmail(mosqueId: string, email: string | null): Promise<void>;
+  getAdminEmail(mosqueId: string): Promise<string | null>;
   /** Same id twice is ignored, so a phone can safely retry after a bad connection. */
   addIncident(mosqueId: string, i: IncidentUpload): Promise<{ created: boolean }>;
   listIncidents(mosqueId: string, limit?: number): Promise<Incident[]>;
@@ -111,6 +114,7 @@ export const SCHEMA_SQL = [
   )`,
   // Incident write-ups
   `ALTER TABLE incidents ADD COLUMN IF NOT EXISTS write_up JSONB`,
+  `ALTER TABLE mosques ADD COLUMN IF NOT EXISTS admin_email TEXT`,
 ];
 
 const ContactList = z.array(ContactSchema);
@@ -170,6 +174,15 @@ export function postgresStore(q: Query): Store {
     async updateMosque(id, m, contacts) {
       await ensure();
       await q(`UPDATE mosques SET profile = $2, contacts = $3, updated_at = now() WHERE id = $1`, [id, JSON.stringify(m), JSON.stringify(contacts)]);
+    },
+    async setAdminEmail(mosqueId, email) {
+      await ensure();
+      await q(`UPDATE mosques SET admin_email = $2, updated_at = now() WHERE id = $1`, [mosqueId, email]);
+    },
+    async getAdminEmail(mosqueId) {
+      await ensure();
+      const rows = await q(`SELECT admin_email FROM mosques WHERE id = $1`, [mosqueId]);
+      return (rows[0]?.admin_email as string | null | undefined) ?? null;
     },
     async addIncident(mosqueId, i) {
       await ensure();
@@ -284,7 +297,7 @@ export function postgresStore(q: Query): Store {
 }
 
 export function memoryStore(): Store {
-  const mosques = new Map<string, { mosque: Mosque; contacts: Contact[]; schedule: ScheduleSettings; team: string; admin: string }>();
+  const mosques = new Map<string, { mosque: Mosque; contacts: Contact[]; schedule: ScheduleSettings; team: string; admin: string; email?: string | null }>();
   const incidents = new Map<string, Incident>();
   const members = new Map<string, { member: Member; mosqueId: string; key: string }>();
   const shifts = new Map<string, { mosqueId: string; serviceId: string; post: string; memberId: string }>();
@@ -306,6 +319,13 @@ export function memoryStore(): Store {
     async updateMosque(id, m, contacts) {
       const r = mosques.get(id);
       if (r) mosques.set(id, { ...r, mosque: { ...r.mosque, ...m }, contacts });
+    },
+    async setAdminEmail(mosqueId, email) {
+      const r = mosques.get(mosqueId);
+      if (r) mosques.set(mosqueId, { ...r, email });
+    },
+    async getAdminEmail(mosqueId) {
+      return mosques.get(mosqueId)?.email ?? null;
     },
     async addIncident(mosqueId, i) {
       if (incidents.has(i.id)) return { created: false };

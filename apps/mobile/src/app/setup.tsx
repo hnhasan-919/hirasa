@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, LANGUAGES, MosqueInputSchema, spacing } from '@hirasa/shared';
+import { AdminEmailSchema, colors, LANGUAGES, MosqueInputSchema, spacing } from '@hirasa/shared';
 import { ContactsStep, InviteStep, PrayerStep } from '@/components/onboarding';
 import { SyncNote } from '@/components/sync-note';
 import { TeamCodeCard } from '@/components/team-code';
@@ -65,6 +65,7 @@ function DetailsStep({ onboarding, onNext, onDone }: { onboarding: boolean; onNe
   const [newEntrance, setNewEntrance] = useState('');
   const [headcount, setHeadcount] = useState(String(start?.typicalHeadcount ?? ''));
   const [adminName, setAdminName] = useState(start?.adminName ?? '');
+  const [adminEmail, setAdminEmail] = useState(app.adminEmail ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<SyncState | null>(null);
@@ -91,11 +92,14 @@ function DetailsStep({ onboarding, onNext, onDone }: { onboarding: boolean; onNe
       longitude: start?.longitude,
     });
     if (!parsed.success) return setError(t('setup.missing'));
+    const email = AdminEmailSchema.safeParse(adminEmail);
+    if (!email.success) return setError(t('setup.badEmail'));
     setError(null);
+    setAdminEmail(email.data);
     setEntrances(allEntrances);
     setNewEntrance('');
     setSaving(true);
-    const r = await app.saveSetup(parsed.data);
+    const r = await app.saveSetup(parsed.data, email.data);
     setSaving(false);
     setResult(r.shared === 'yes' ? 'synced' : r.shared);
   };
@@ -136,6 +140,18 @@ function DetailsStep({ onboarding, onNext, onDone }: { onboarding: boolean; onNe
 
       <Field label={t('setup.headcount')} value={headcount} onChangeText={(v) => setHeadcount(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" />
       <Field label={`${t('setup.adminName')} (${t('common.optional')})`} help={t('setup.adminNameHelp')} value={adminName} onChangeText={setAdminName} autoComplete="name" />
+      <Field
+        testID="setup-email"
+        label={t('setup.adminEmail')}
+        help={t('setup.adminEmailHelp')}
+        value={adminEmail}
+        onChangeText={setAdminEmail}
+        autoComplete="email"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholder="name@example.org"
+      />
 
 
       {error ? <Note icon="alert-circle-outline" tone="warn">{error}</Note> : null}

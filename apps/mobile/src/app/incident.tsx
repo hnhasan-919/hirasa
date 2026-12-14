@@ -1,11 +1,12 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { colors, IncidentWriteUpSchema, POLICE_STATUSES, type IncidentWriteUp } from '@hirasa/shared';
 import { SyncNote } from '@/components/sync-note';
 import { AppText, Button, Card, Chip, Chips, Field, Note, Screen, Section } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
-import { canEmailPdf, emailPdf, sharePdf, type ExportResult } from '@/lib/export-pdf';
+import type { EmailResult } from '@/lib/app-state';
+import { canMakePdf, makePdf } from '@/lib/export-pdf';
 import { incidentHtml, incidentTitle } from '@/lib/incident-pdf';
 
 const NO_PLACE = '__none__';
@@ -15,7 +16,7 @@ type Text = 'people' | 'actions' | 'policeReport' | 'injuries' | 'damage' | 'fol
 export default function IncidentScreen() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { incidents, mosque, rtl, updateIncident, setIncidentStatus } = useApp();
+  const { incidents, mosque, rtl, updateIncident, setIncidentStatus, adminEmail, emailIncident } = useApp();
   const i = incidents.find((x) => x.id === id);
 
   const [description, setDescription] = useState(i?.description ?? '');
@@ -23,11 +24,8 @@ export default function IncidentScreen() {
   const [w, setW] = useState<IncidentWriteUp>(() => IncidentWriteUpSchema.parse(i?.writeUp ?? {}));
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [canEmail, setCanEmail] = useState(false);
-
-  useEffect(() => {
-    canEmailPdf().then(setCanEmail);
-  }, []);
+  const [sending, setSending] = useState(false);
+  const [sendMsg, setSendMsg] = useState<{ text: string; good: boolean } | null>(null);
 
   if (!i) return <Screen><Note icon="alert-circle-outline">{t('incident.notFound')}</Note></Screen>;
 
@@ -59,10 +57,23 @@ export default function IncidentScreen() {
     return { ...i, ...patch, entrance: patch.entrance ?? undefined };
   };
 
-  const html = (rec: typeof i) => incidentHtml({ incident: rec, mosque, t, lang: i18n.language, rtl });
-  const exported = (r: ExportResult) => setMsg(r === 'ok' ? null : r === 'unavailable' ? t('incident.noMail') : t('incident.exportFailed'));
   const date = new Date(i.createdAt).toLocaleDateString(i18n.language, { dateStyle: 'medium' });
   const subject = t('incident.emailSubject', { masjid: mosque.name, date });
+
+  /** Saves any changes, makes the PDF on the phone, and the server emails it to the admin. */
+  const sendReport = async () => {
+    setSending(true);
+    setSendMsg(null);
+    const rec = dirty ? await save() : i;
+    const pdf = await makePdf(incidentHtml({ incident: rec, mosque, t, lang: i18n.language, rtl }));
+    const r: EmailResult | 'noPdf' = pdf ? await emailIncident(i.id, { pdf, subject, text: t('incident.emailBody') }) : 'noPdf';
+    setSending(false);
+    setSendMsg(
+      r === 'sent'
+        ? { text: t('incident.emailSent', { email: adminEmail }), good: true }
+        : { text: r === 'noPdf' ? t('incident.exportFailed') : r === 'noEmail' || r === 'emailNotSetUp' || r === 'noTeam' ? t(`incident.${r}`) : t(`sync.${r}`), good: false },
+    );
+  };
 
   const places = Array.from(new Set([...mosque.entrances, ...(i.entrance ? [i.entrance] : [])]));
 
@@ -122,23 +133,28 @@ export default function IncidentScreen() {
         {!dirty && msg === t('incident.saved') && !i.practice ? <SyncNote /> : null}
 
         <Section number="03" title={t('incident.export')}>
-          <AppText variant="muted">{t('incident.exportHint')}</AppText>
-          {canEmail ? (
-            <Button
-              testID="incident-email"
-              kind="quiet"
-              icon="mail-outline"
-              label={t('incident.emailPdf')}
-              onPress={async () => exported(await emailPdf(html(dirty ? await save() : i), subject, t('incident.emailBody')))}
-            />
-          ) : null}
-          <Button
-            testID="incident-share"
-            kind="quiet"
-            icon="document-outline"
-            label={canEmail ? t('incident.sharePdf') : t('incident.printPdf')}
-            onPress={async () => exported(await sharePdf(html(dirty ? await save() : i), subject))}
-          />
+          {i.practice ? (
+            <Note icon="phone-portrait-outline">{t('incident.practiceNoEmail')}</Note>
+          ) : !adminEmail ? (
+            <>
+              <Note icon="mail-outline" tone="warn">{t('incident.addEmail')}</Note>
+              <Button testID="incident-add-email" kind="quiet" icon="create-outline" label={t('incident.addEmailButton')} onPress={() => router.push('/setup?step=details')} />
+            </>
+          ) : !canMakePdf() ? (
+            <Note icon="phone-portrait-outline">{t('incident.phoneOnly')}</Note>
+          ) : (
+            <>
+              <AppText variant="muted">{t('incident.exportHint', { email: adminEmail })}</AppText>
+              <Button
+                testID="incident-email"
+                kind="quiet"
+                icon="mail-outline"
+                label={sending ? t('incident.sending') : t('incident.emailPdf')}
+                onPress={() => (sending ? undefined : sendReport())}
+              />
+            </>
+          )}
+          {sendMsg ? <AppText testID="incident-email-result" style={{ color: sendMsg.good ? colors.successText : colors.cautionText }}>{sendMsg.text}</AppText> : null}
         </Section>
 
         <Card tone="surface">

@@ -49,9 +49,7 @@
         {
           "locationWhenInUsePermission": "Hirasa uses your location once, while you stand at your masjid, to look up prayer times. It is not tracked."
         }
-      ],
-      "expo-sharing",
-      "expo-mail-composer"
+      ]
     ],
     "experiments": {
       "reactCompiler": true
